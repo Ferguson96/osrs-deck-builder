@@ -1,0 +1,778 @@
+package com.osrsdeckbuilder.ui;
+
+import com.osrsdeckbuilder.game.Card;
+import com.osrsdeckbuilder.game.Combat;
+import com.osrsdeckbuilder.game.Defs;
+import com.osrsdeckbuilder.game.Enemy;
+import com.osrsdeckbuilder.game.Engine;
+import com.osrsdeckbuilder.game.Run;
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.GradientPaint;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.Image;
+import java.awt.RenderingHints;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.plaf.basic.BasicButtonUI;
+
+/** Custom-painted pieces: buttons, cards, enemies, hero, map. */
+public final class Tiles
+{
+	private Tiles() { }
+
+	static void aa(Graphics2D g)
+	{
+		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+		g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+		g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+	}
+
+	/** Draw an image scaled to fit a box (pixel art keeps hard edges when scaled up a lot). */
+	static void img(Graphics2D g, Image im, int x, int y, int w, int h)
+	{
+		if (im == null) return;
+		int iw = im.getWidth(null), ih = im.getHeight(null);
+		if (iw <= 0 || ih <= 0) return;
+		double s = Math.min(w / (double) iw, h / (double) ih);
+		int dw = (int) (iw * s), dh = (int) (ih * s);
+		Object old = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
+		if (s >= 1.5 && iw <= 40) g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+		g.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh, null);
+		if (old != null) g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, old);
+	}
+
+	/** One piece of coloured text, for wrapped descriptions. */
+	static final class Seg
+	{
+		final String t;
+		final Color c;
+		final boolean b;
+		Seg(String t, Color c, boolean b) { this.t = t; this.c = c; this.b = b; }
+	}
+
+	/** Word-wrap coloured segments into a box, centred. Returns the height used. */
+	static int wrap(Graphics2D g, List<Seg> segs, Font f, int x, int y, int w, int maxH, boolean center, boolean draw)
+	{
+		Font fb = f.deriveFont(Font.BOLD);
+		FontMetrics fm = g.getFontMetrics(f), fmb = g.getFontMetrics(fb);
+		List<List<Object[]>> lines = new ArrayList<>();
+		List<Object[]> cur = new ArrayList<>();
+		int cw = 0;
+		for (Seg s : segs)
+		{
+			String[] words = s.t.split("(?<= )");
+			for (String word : words)
+			{
+				FontMetrics m = s.b ? fmb : fm;
+				int ww = m.stringWidth(word);
+				if (cw + m.stringWidth(word.trim()) > w && cw > 0)
+				{
+					lines.add(cur);
+					cur = new ArrayList<>();
+					cw = 0;
+					word = word.replaceAll("^ +", "");
+					ww = m.stringWidth(word);
+				}
+				cur.add(new Object[]{word, s.c, s.b});
+				cw += ww;
+			}
+		}
+		if (!cur.isEmpty()) lines.add(cur);
+		int lh = fm.getHeight() - 1;
+		int total = lines.size() * lh;
+		if (!draw) return total;
+		int yy = y + fm.getAscent();
+		for (List<Object[]> line : lines)
+		{
+			if (yy - fm.getAscent() + lh > y + maxH + 2) break;
+			int lw = 0;
+			for (Object[] o : line) lw += ((Boolean) o[2] ? fmb : fm).stringWidth((String) o[0]);
+			int xx = center ? x + (w - lw) / 2 : x;
+			for (Object[] o : line)
+			{
+				boolean b = (Boolean) o[2];
+				g.setFont(b ? fb : f);
+				g.setColor((Color) o[1]);
+				g.drawString((String) o[0], xx, yy);
+				xx += (b ? fmb : fm).stringWidth((String) o[0]);
+			}
+			yy += lh;
+		}
+		return total;
+	}
+
+	static int longestWord(Graphics2D g, String s, Font f)
+	{
+		FontMetrics fm = g.getFontMetrics(f);
+		int m = 0;
+		for (String w : s.split(" ")) m = Math.max(m, fm.stringWidth(w));
+		return m;
+	}
+
+	static void shadowText(Graphics2D g, String s, int x, int y, Color c)
+	{
+		g.setColor(Color.BLACK);
+		g.drawString(s, x + 1, y + 1);
+		g.setColor(c);
+		g.drawString(s, x, y);
+	}
+
+	// ======================= button =======================
+	public static JButton btn(String text, Runnable onClick)
+	{
+		JButton b = new JButton(Theme.clean(text));
+		style(b);
+		b.addActionListener(e -> onClick.run());
+		return b;
+	}
+
+	static void style(JButton b)
+	{
+		b.setUI(new BasicButtonUI());
+		b.setFont(Theme.font);
+		b.setForeground(Theme.TEXT);
+		b.setBackground(Theme.PANEL);
+		b.setFocusPainted(false);
+		b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+		b.setBorder(javax.swing.BorderFactory.createCompoundBorder(
+			javax.swing.BorderFactory.createLineBorder(Theme.EDGE, 1),
+			javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(Theme.HI, 1), javax.swing.BorderFactory.createEmptyBorder(5, 8, 5, 8))));
+		b.addMouseListener(new MouseAdapter()
+		{
+			@Override public void mouseEntered(MouseEvent e) { if (b.isEnabled()) b.setBackground(Theme.PANEL2); }
+			@Override public void mouseExited(MouseEvent e) { b.setBackground(Theme.PANEL); }
+		});
+	}
+
+	/** Base for clickable painted components. */
+	abstract static class Clicky extends JComponent
+	{
+		Runnable onClick;
+		Clicky(Runnable r)
+		{
+			onClick = r;
+			if (r != null)
+			{
+				setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+				addMouseListener(new MouseAdapter() { @Override public void mouseReleased(MouseEvent e) { if (contains(e.getPoint()) && onClick != null) onClick.run(); } });
+			}
+		}
+	}
+
+	// ======================= card =======================
+	static final String[] TYPE_N = {"atk", "Attack", "skl", "Skill", "pow", "Power", "sts", "Status", "crs", "Curse"};
+
+	static String typeName(String t) { for (int i = 0; i < TYPE_N.length; i += 2) if (TYPE_N[i].equals(t)) return TYPE_N[i + 1]; return t; }
+
+	/** Card text with live numbers (green when boosted, red when reduced). */
+	static List<Seg> cardSegs(Engine g, Card c, Color base)
+	{
+		Defs.CardDef d = c.def();
+		String x = Theme.clean(Engine.ctext(c));
+		Map<String, Integer> v = Engine.cval(c);
+		boolean live = g.cb != null && !g.cb.over && g.run != null;
+		Enemy t = live && "enemy".equals(Engine.ctg(c)) ? g.curTarget() : null;
+		List<Seg> out = new ArrayList<>();
+		java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\{(\\w+)\\}").matcher(x);
+		int last = 0;
+		while (m.find())
+		{
+			if (m.start() > last) out.add(new Seg(x.substring(last, m.start()), base, false));
+			String k = m.group(1);
+			Integer val = v.get(k);
+			if (val == null) { out.add(new Seg(m.group(), base, false)); last = m.end(); continue; }
+			int nv = val;
+			if (live && k.startsWith("d") && "atk".equals(d.t) && !d.nomod) nv = g.calcDmg(val, c, "all".equals(Engine.ctg(c)) ? null : t, null);
+			else if (live && k.startsWith("b")) nv = g.blockVal(val);
+			Color col = nv > val ? new Color(0x5dff5d) : nv < val ? new Color(0xff6a6a) : Color.WHITE;
+			out.add(new Seg(String.valueOf(nv), col, true));
+			last = m.end();
+		}
+		if (last < x.length()) out.add(new Seg(x.substring(last), base, false));
+		return out;
+	}
+
+	public static final class CardTile extends Clicky
+	{
+		final Engine g;
+		final Assets a;
+		final Card c;
+		final boolean sel, dim, big;
+		String price;
+		boolean sale, sold;
+
+		public CardTile(Engine g, Assets a, Card c, boolean sel, boolean dim, boolean big, Runnable click)
+		{
+			super(click);
+			this.g = g; this.a = a; this.c = c; this.sel = sel; this.dim = dim; this.big = big;
+			Dimension d = big ? new Dimension(150, 214) : new Dimension(100, 152);
+			setPreferredSize(d);
+			setToolTipText(Theme.clean(Engine.cname(c)));
+		}
+
+		@Override
+		protected void paintComponent(Graphics g0)
+		{
+			Graphics2D g2 = (Graphics2D) g0.create();
+			aa(g2);
+			Defs.CardDef d = c.def();
+			int w = getWidth(), h = getHeight() - (price != null ? 16 : 0);
+			int pad = 3;
+			Color rc = c.perm ? Theme.GOLD : Theme.rarity(d.r);
+			Color cc = c.perm ? new Color(0x3a1d5c) : Theme.clsColor(d.cls);
+			g2.setPaint(new GradientPaint(0, 0, cc, 0, h, new Color(0x1a1510)));
+			g2.fillRoundRect(pad, pad, w - pad * 2, h - pad * 2, 10, 10);
+			g2.setStroke(new BasicStroke(sel ? 3f : 2f));
+			g2.setColor(sel ? Theme.YELLOW : rc);
+			g2.drawRoundRect(pad, pad, w - pad * 2 - 1, h - pad * 2 - 1, 10, 10);
+			if (c.perm)
+			{
+				g2.setStroke(new BasicStroke(1f));
+				g2.setColor(Theme.PURPLE);
+				g2.drawRoundRect(pad + 2, pad + 2, w - pad * 2 - 5, h - pad * 2 - 5, 8, 8);
+			}
+			float scale = big ? 1.4f : 1f;
+			int cost = Engine.ccost(c);
+			// name
+			String nmText = Theme.clean(Engine.cname(c));
+			List<Seg> name = new ArrayList<>();
+			name.add(new Seg(nmText, c.perm ? new Color(0xffe08a) : c.up ? new Color(0x7dff7d) : Theme.TEXT, true));
+			int ny = pad + 3, nx = (int) (22 * scale), nw = w - nx - pad - 4;
+			float nfs = 11f * scale;
+			Font nf = Theme.bold.deriveFont(nfs);
+			while (nfs > 8f && (longestWord(g2, nmText, nf) > nw || wrap(g2, name, nf, nx, ny, nw, 30, true, false) > 2 * g2.getFontMetrics(nf).getHeight()))
+			{
+				nfs -= .5f;
+				nf = Theme.bold.deriveFont(nfs);
+			}
+			int nh = wrap(g2, name, nf, nx, ny, nw, (int) (30 * scale), true, true);
+			// art
+			int artTop = ny + Math.max(nh, g2.getFontMetrics(nf).getHeight()) + 1;
+			int artH = (int) (38 * scale);
+			Image im = a.card(c.id, c.up);
+			if (im != null) img(g2, im, w / 2 - artH / 2 - 4, artTop, artH + 8, artH);
+			else
+			{
+				java.awt.image.BufferedImage e = a.emoji(d.em);
+				img(g2, e, w / 2 - artH / 2, artTop, artH, artH);
+			}
+			if ("atk".equals(d.t) && !"none".equals(d.st))
+			{
+				java.awt.image.BufferedImage si = a.emoji(GameView.styleEmoji(d.st));
+				img(g2, si, w - pad - 18, artTop + artH - 14, 14, 14);
+			}
+			// type + badges
+			int ty = artTop + artH + 2;
+			g2.setFont(Theme.tiny.deriveFont(9.5f * scale));
+			FontMetrics tf = g2.getFontMetrics();
+			StringBuilder tl = new StringBuilder(typeName(d.t));
+			if (Engine.cex(c)) tl.append(" · Exhaust");
+			if (Engine.cret(c)) tl.append(" · Retain");
+			g2.setColor(Theme.DIM);
+			g2.drawString(tl.toString(), (w - tf.stringWidth(tl.toString())) / 2, ty + tf.getAscent());
+			int by = ty + tf.getHeight();
+			List<String[]> badges = new ArrayList<>();
+			if (Engine.cspec(c) > 0) badges.add(new String[]{"SPEC " + Engine.cspec(c) + "%", "spec"});
+			int rn = g.cb != null ? g.crn(c) : Engine.crnBase(c);
+			if (rn > 0) badges.add(new String[]{rn + " rune" + (rn > 1 ? "s" : ""), "rune"});
+			if (d.pp > 0) badges.add(new String[]{d.pp + " prayer", "pp"});
+			if (!badges.isEmpty())
+			{
+				int bw = 0;
+				for (String[] b : badges) bw += tf.stringWidth(b[0]) + 8;
+				int bx = (w - bw) / 2;
+				for (String[] b : badges)
+				{
+					int sw = tf.stringWidth(b[0]) + 6;
+					g2.setColor("spec".equals(b[1]) ? new Color(0x14506a) : "rune".equals(b[1]) ? new Color(0x5a4a2a) : new Color(0x2a4a6a));
+					g2.fillRoundRect(bx, by, sw, tf.getHeight(), 6, 6);
+					g2.setColor(Color.WHITE);
+					g2.drawString(b[0], bx + 3, by + tf.getAscent());
+					bx += sw + 2;
+				}
+				by += tf.getHeight() + 1;
+			}
+			// description, shrinking to fit
+			int dx = pad + 5, dw = w - pad * 2 - 10, dh = h - pad - 4 - by;
+			List<Seg> segs = cardSegs(g, c, Theme.TEXT);
+			float fs = 11.5f * scale;
+			Font df = Theme.small.deriveFont(fs);
+			while (fs > 8.5f && wrap(g2, segs, df, dx, by, dw, dh, true, false) > dh) { fs -= .5f; df = Theme.small.deriveFont(fs); }
+			wrap(g2, segs, df, dx, by, dw, dh, true, true);
+			// cost bubble
+			if (cost >= 0)
+			{
+				int cs = (int) (20 * scale);
+				g2.setPaint(new GradientPaint(0, 0, new Color(0xffe28a), 0, cs, new Color(0xb06208)));
+				g2.fillOval(1, 1, cs, cs);
+				g2.setColor(Color.BLACK);
+				g2.drawOval(1, 1, cs, cs);
+				g2.setFont(Theme.bold.deriveFont(13f * scale));
+				FontMetrics cf = g2.getFontMetrics();
+				String s = String.valueOf(cost);
+				shadowText(g2, s, 1 + (cs - cf.stringWidth(s)) / 2 + 1, 1 + (cs + cf.getAscent()) / 2 - 2, c.up && d.uc != null ? new Color(0x7dff7d) : Color.WHITE);
+			}
+			if (c.perm)
+			{
+				g2.setColor(Theme.GOLD);
+				g2.fillOval(w - 17, h - 17, 14, 14);
+				g2.setColor(new Color(0x3a1d5c));
+				g2.setFont(Theme.bold.deriveFont(10f));
+				g2.drawString("*", w - 13, h - 5);
+			}
+			if (dim)
+			{
+				g2.setColor(new Color(0, 0, 0, 120));
+				g2.fillRoundRect(pad, pad, w - pad * 2, h - pad * 2, 10, 10);
+			}
+			if (price != null)
+			{
+				g2.setFont(Theme.bold.deriveFont(11f));
+				FontMetrics pf = g2.getFontMetrics();
+				String s = sold ? "Sold" : price + " gp" + (sale ? " (sale)" : "");
+				shadowText(g2, s, (w - pf.stringWidth(s)) / 2, getHeight() - 3, sold ? Theme.DIM : sale ? Theme.GREEN : Theme.YELLOW);
+			}
+			g2.dispose();
+		}
+	}
+
+
+	/** Compact one-row card for the narrow sidebar hand. */
+	public static final class CardRow extends Clicky
+	{
+		final Engine g;
+		final Assets a;
+		final Card c;
+		final boolean sel, dim;
+
+		public CardRow(Engine g, Assets a, Card c, boolean sel, boolean dim, int width, Runnable click)
+		{
+			super(click);
+			this.g = g; this.a = a; this.c = c; this.sel = sel; this.dim = dim;
+			setPreferredSize(new Dimension(width, sel ? 68 : 48));
+			setToolTipText(Theme.clean(Engine.cname(c)));
+		}
+
+		@Override
+		protected void paintComponent(Graphics g0)
+		{
+			Graphics2D g2 = (Graphics2D) g0.create();
+			aa(g2);
+			Defs.CardDef d = c.def();
+			int w = getWidth(), h = getHeight() - 2;
+			g2.setPaint(new GradientPaint(0, 0, c.perm ? new Color(0x3a1d5c) : Theme.clsColor(d.cls), w, 0, new Color(0x1a1510)));
+			g2.fillRoundRect(0, 0, w - 1, h, 8, 8);
+			g2.setStroke(new BasicStroke(sel ? 2.5f : 1.5f));
+			g2.setColor(sel ? Theme.YELLOW : c.perm ? Theme.GOLD : Theme.rarity(d.r));
+			g2.drawRoundRect(1, 1, w - 3, h - 2, 8, 8);
+			int cost = Engine.ccost(c);
+			if (cost >= 0)
+			{
+				g2.setPaint(new GradientPaint(0, 0, new Color(0xffe28a), 0, 18, new Color(0xb06208)));
+				g2.fillOval(4, 4, 18, 18);
+				g2.setColor(Color.BLACK);
+				g2.drawOval(4, 4, 18, 18);
+				g2.setFont(Theme.bold.deriveFont(12f));
+				FontMetrics cf = g2.getFontMetrics();
+				String s = String.valueOf(cost);
+				shadowText(g2, s, 4 + (18 - cf.stringWidth(s)) / 2 + 1, 18, c.up && d.uc != null ? new Color(0x7dff7d) : Color.WHITE);
+			}
+			Image im = a.card(c.id, c.up);
+			if (im == null) im = a.emoji(d.em);
+			img(g2, im, 4, 23, 18, 18);
+			int tx = 27, tw = w - tx - 5;
+			g2.setFont(Theme.bold.deriveFont(11.5f));
+			FontMetrics fm = g2.getFontMetrics();
+			String nm = Theme.clean(Engine.cname(c));
+			StringBuilder tag = new StringBuilder();
+			if (Engine.cspec(c) > 0) tag.append(" ").append(Engine.cspec(c)).append("% spec");
+			int rn = g.cb != null ? g.crn(c) : Engine.crnBase(c);
+			if (rn > 0) tag.append(" ").append(rn).append(" rune").append(rn > 1 ? "s" : "");
+			if (d.pp > 0) tag.append(" ").append(d.pp).append(" pray");
+			shadowText(g2, nm, tx, 14, c.perm ? new Color(0xffe08a) : c.up ? new Color(0x7dff7d) : Theme.TEXT);
+			if (tag.length() > 0)
+			{
+				g2.setFont(Theme.tiny.deriveFont(Font.BOLD, 9.5f));
+				g2.setColor(Theme.CYAN);
+				g2.drawString(tag.toString().trim(), tx + fm.stringWidth(nm) + 5, 14);
+			}
+			List<Seg> segs = cardSegs(g, c, new Color(0xd8ccaa));
+			float fs = 11f;
+			Font df = Theme.small.deriveFont(fs);
+			int dh = h - 19;
+			while (fs > 9f && wrap(g2, segs, df, tx, 17, tw, dh, false, false) > dh) { fs -= .5f; df = Theme.small.deriveFont(fs); }
+			wrap(g2, segs, df, tx, 17, tw, dh, false, true);
+			if (dim)
+			{
+				g2.setColor(new Color(0, 0, 0, 120));
+				g2.fillRoundRect(0, 0, w - 1, h, 8, 8);
+			}
+			g2.dispose();
+		}
+	}
+
+	// ======================= HP bar & statuses =======================
+	static void hpBar(Graphics2D g, int x, int y, int w, int h, int hp, int max, int block)
+	{
+		g.setColor(Theme.HP_BG);
+		g.fillRect(x, y, w, h);
+		g.setColor(Theme.HP);
+		g.fillRect(x, y, (int) (w * Math.max(0, Math.min(1, hp / (double) Math.max(1, max)))), h);
+		g.setColor(Color.BLACK);
+		g.drawRect(x, y, w - 1, h - 1);
+		g.setFont(Theme.tiny.deriveFont(Font.BOLD, 10f));
+		FontMetrics fm = g.getFontMetrics();
+		String s = Math.max(0, hp) + "/" + max;
+		shadowText(g, s, x + (w - fm.stringWidth(s)) / 2, y + h - 2, Color.WHITE);
+		if (block > 0)
+		{
+			String b = String.valueOf(block);
+			int bw = fm.stringWidth(b) + 8;
+			g.setColor(Theme.BLOCK.darker());
+			g.fillRoundRect(x - 4, y - 2, bw, h + 4, 6, 6);
+			g.setColor(Color.WHITE);
+			g.drawString(b, x, y + h - 2);
+		}
+	}
+
+	static int statusRow(Graphics2D g, Assets a, Map<String, Integer> st, int x, int y, int maxW)
+	{
+		int xx = x, yy = y;
+		g.setFont(Theme.tiny.deriveFont(Font.BOLD, 10f));
+		FontMetrics fm = g.getFontMetrics();
+		for (Map.Entry<String, Integer> e : st.entrySet())
+		{
+			Defs.StatusDef sd = Defs.STATUS.get(e.getKey());
+			if (sd == null || e.getValue() == 0) continue;
+			boolean showV = !java.util.Arrays.asList("flying", "rooted", "safe", "sotd", "antifire", "antivenom", "tumeken", "redemp", "pimmune", "ward", "tdpray").contains(e.getKey());
+			String v = showV ? String.valueOf(e.getValue()) : "";
+			int cw = 16 + (v.isEmpty() ? 0 : fm.stringWidth(v) + 2);
+			if (xx + cw > x + maxW) { xx = x; yy += 17; }
+			g.setColor(sd.bad || e.getValue() < 0 ? new Color(0x5a1a1a) : new Color(0x2a3a2a));
+			g.fillRoundRect(xx, yy, cw, 16, 6, 6);
+			img(g, a.emoji(sd.em), xx + 1, yy + 1, 14, 14);
+			if (!v.isEmpty()) shadowText(g, v, xx + 16, yy + 12, Color.WHITE);
+			xx += cw + 2;
+		}
+		return yy + 17 - y;
+	}
+
+	/** Floating numbers above a target. */
+	static void floats(Graphics2D g, Assets a, List<GameView.Float> fl, int cx, int cy)
+	{
+		long now = System.currentTimeMillis();
+		int i = 0;
+		for (GameView.Float f : fl)
+		{
+			double t = (now - f.t0) / 1100.0;
+			if (t < 0 || t > 1) continue;
+			int alpha = (int) (255 * (1 - t * t));
+			int yy = cy - (int) (t * 26) - (i % 3) * 13;
+			Color c;
+			switch (f.kind)
+			{
+				case "hit": c = new Color(255, 70, 70, alpha); break;
+				case "heal": c = new Color(90, 255, 90, alpha); break;
+				case "blk": c = new Color(120, 180, 255, alpha); break;
+				case "pp": c = new Color(120, 220, 255, alpha); break;
+				case "mv": c = new Color(255, 230, 120, alpha); break;
+				default: c = new Color(220, 220, 220, alpha);
+			}
+			String s = Theme.clean(f.text);
+			java.awt.image.BufferedImage em = s.isEmpty() ? a.emoji(f.text) : null;
+			if (em != null)
+			{
+				java.awt.Composite old = g.getComposite();
+				g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, alpha / 255f));
+				img(g, em, cx - 9, yy - 14, 18, 18);
+				g.setComposite(old);
+			}
+			else if (!s.isEmpty())
+			{
+				g.setFont("mv".equals(f.kind) ? Theme.bold.deriveFont(11f) : Theme.bold.deriveFont(16f));
+				FontMetrics fm = g.getFontMetrics();
+				int x = cx - fm.stringWidth(s) / 2;
+				g.setColor(new Color(0, 0, 0, alpha));
+				g.drawString(s, x + 1, yy + 1);
+				g.setColor(c);
+				g.drawString(s, x, yy);
+			}
+			i++;
+		}
+	}
+
+	// ======================= enemy =======================
+	public static final class EnemyTile extends Clicky
+	{
+		final Engine g;
+		final Assets a;
+		final Enemy e;
+		final boolean target;
+		final List<GameView.Float> fl;
+
+		final boolean compact;
+
+		EnemyTile(Engine g, Assets a, Enemy e, boolean target, List<GameView.Float> fl, int width, boolean compact, Runnable click)
+		{
+			super(click);
+			this.g = g; this.a = a; this.e = e; this.target = target; this.fl = fl; this.compact = compact;
+			setPreferredSize(new Dimension(width, e.dead ? 30 : compact ? 80 : 96));
+			setToolTipText(Theme.clean(e.n));
+		}
+
+		@Override
+		protected void paintComponent(Graphics g0)
+		{
+			Graphics2D g2 = (Graphics2D) g0.create();
+			aa(g2);
+			int w = getWidth(), h = getHeight();
+			g2.setColor(e.dead ? new Color(0x221c15) : Theme.PANEL);
+			g2.fillRoundRect(0, 0, w - 1, h - 1, 8, 8);
+			g2.setColor(target && !e.dead ? Theme.ORANGE : Theme.EDGE);
+			g2.setStroke(new BasicStroke(target && !e.dead ? 2f : 1f));
+			g2.drawRoundRect(0, 0, w - 2, h - 2, 8, 8);
+			int sp = e.dead ? 22 : compact ? 50 : 62;
+			java.awt.image.BufferedImage im = a.mob(e.id, e.phase);
+			if (im != null)
+			{
+				java.awt.Composite old = g2.getComposite();
+				if (e.dead) g2.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, .3f));
+				img(g2, im, 4, 4, sp, sp);
+				g2.setComposite(old);
+			}
+			int tx = sp + 8, tw = w - tx - 6;
+			g2.setFont(Theme.bold.deriveFont(12f));
+			FontMetrics fm = g2.getFontMetrics();
+			String nm = Theme.clean(e.n);
+			while (fm.stringWidth(nm) > tw && nm.length() > 4) nm = nm.substring(0, nm.length() - 2) + ".";
+			shadowText(g2, nm, tx, 15, e.dead ? Theme.DIM : (e.boss ? Theme.ORANGE : e.elite ? new Color(0xffb0ff) : Theme.TEXT));
+			if (e.dead)
+			{
+				g2.setColor(Theme.DIM);
+				g2.setFont(Theme.small);
+				g2.drawString("Defeated", tx + g2.getFontMetrics().stringWidth(nm) + 40, 15);
+				g2.dispose();
+				return;
+			}
+			hpBar(g2, tx + 4, 20, tw - 4, 13, e.hp, e.max, e.block);
+			int yy = 37;
+			if (e.eprot != null)
+			{
+				g2.setFont(Theme.tiny.deriveFont(Font.BOLD, 10f));
+				g2.setColor(Theme.CYAN);
+				g2.drawString("Protecting " + e.eprot, tx, yy + 9);
+				yy += 12;
+			}
+			yy += statusRow(g2, a, e.st, tx, yy, tw);
+			// intent
+			int iy = h - 22;
+			int ix = 6;
+			g2.setColor(new Color(0x221c15));
+			g2.fillRoundRect(4, iy - 2, w - 8, 20, 6, 6);
+			if (e.has("stun"))
+			{
+				g2.setFont(Theme.bold.deriveFont(11f));
+				shadowText(g2, "Stunned", ix + 4, iy + 12, Theme.YELLOW);
+			}
+			else
+			{
+				Defs.Move mv = e.def.moves.get(e.intent);
+				if (mv != null)
+				{
+					java.util.Set<String> seen = new java.util.HashSet<>();
+					for (Defs.Fx f : mv.fx)
+					{
+						if ("atk".equals(f.a))
+						{
+							Engine.Hit r = g.enemyHit(e, f);
+							img(g2, a.emoji(GameView.styleEmoji(f.st)), ix, iy, 15, 15);
+							ix += 16;
+							String s = r.d + (f.h > 1 ? "x" + f.h : "");
+							g2.setFont(Theme.bold.deriveFont(12f));
+							shadowText(g2, s, ix, iy + 12, "prot".equals(r.note) || "frozen".equals(r.note) ? Theme.CYAN : new Color(0xff7070));
+							ix += g2.getFontMetrics().stringWidth(s) + 5;
+						}
+						else
+						{
+							String em = GameView.fxEmoji(f.a);
+							if (em != null && seen.add(em)) { img(g2, a.emoji(em), ix, iy, 15, 15); ix += 17; }
+						}
+					}
+					g2.setFont(Theme.tiny.deriveFont(10f));
+					String mn = Theme.clean(mv.n);
+					FontMetrics mf = g2.getFontMetrics();
+					int room = w - ix - 10;
+					while (mf.stringWidth(mn) > room && mn.length() > 3) mn = mn.substring(0, mn.length() - 2) + ".";
+					if (room > 20) { g2.setColor(Theme.DIM); g2.drawString(mn, ix + 2, iy + 12); }
+				}
+			}
+			floats(g2, a, fl, sp / 2 + 4, 40);
+			g2.dispose();
+		}
+	}
+
+	// ======================= hero =======================
+	public static final class HeroTile extends JComponent
+	{
+		final Engine g;
+		final Assets a;
+		final List<GameView.Float> fl;
+
+		HeroTile(Engine g, Assets a, List<GameView.Float> fl, int width)
+		{
+			this.g = g; this.a = a; this.fl = fl;
+			setPreferredSize(new Dimension(width, 84));
+		}
+
+		@Override
+		protected void paintComponent(Graphics g0)
+		{
+			Graphics2D g2 = (Graphics2D) g0.create();
+			aa(g2);
+			int w = getWidth(), h = getHeight();
+			Run r = g.run;
+			Combat.PlayerState p = g.cb.p;
+			g2.setColor(new Color(0x2f3a28));
+			g2.fillRoundRect(0, 0, w - 1, h - 1, 8, 8);
+			g2.setColor(Theme.EDGE);
+			g2.drawRoundRect(0, 0, w - 2, h - 2, 8, 8);
+			img(g2, a.hero(r.cls), 4, 4, 54, 54);
+			String pet = null;
+			for (String rl : r.relics) if (rl.startsWith("pet_")) pet = Defs.RELICS.get(rl).boss;
+			if (pet != null) img(g2, a.mob(pet, "green"), 40, 36, 26, 26);
+			int tx = 68, tw = w - tx - 6;
+			g2.setFont(Theme.bold.deriveFont(12f));
+			shadowText(g2, "You", tx, 14, Theme.TEXT);
+			hpBar(g2, tx + 4, 19, tw - 4, 13, r.hp, r.maxHp, p.block);
+			int yy = 36;
+			yy += statusRow(g2, a, p.st, tx, yy, tw);
+			// resources
+			g2.setFont(Theme.bold.deriveFont(11f));
+			int rx = 6, ry = h - 8;
+			shadowText(g2, "Energy " + p.energy + "/" + g.maxEnergy(), rx, ry, Theme.YELLOW);
+			rx += g2.getFontMetrics().stringWidth("Energy " + p.energy + "/" + g.maxEnergy()) + 8;
+			shadowText(g2, "Spec " + p.spec + "%", rx, ry, Theme.CYAN);
+			rx += g2.getFontMetrics().stringWidth("Spec " + p.spec + "%") + 8;
+			if ("M".equals(r.cls) || p.runes > 0)
+			{
+				shadowText(g2, "Runes " + p.runes, rx, ry, new Color(0xd8b070));
+				rx += g2.getFontMetrics().stringWidth("Runes " + p.runes) + 8;
+			}
+			int inc = g.incoming();
+			if (inc > 0 && rx < w - 40)
+			{
+				String s = "In " + inc;
+				shadowText(g2, s, w - g2.getFontMetrics().stringWidth(s) - 6, ry, inc > p.block ? new Color(0xff7070) : Theme.CYAN);
+			}
+			floats(g2, a, fl, 32, 34);
+			g2.dispose();
+		}
+	}
+
+	// ======================= map =======================
+	public static final class MapCanvas extends JComponent
+	{
+		static final int ROW_H = 40;
+		final Engine g;
+		final Assets a;
+		final Consumer<String> onNode;
+		final java.util.Map<String, int[]> pos = new java.util.HashMap<>();
+
+		MapCanvas(Engine g, Assets a, int width, Consumer<String> onNode)
+		{
+			this.g = g; this.a = a; this.onNode = onNode;
+			int rows = g.run.map.rows;
+			setPreferredSize(new Dimension(width, (rows + 1) * ROW_H + 40));
+			addMouseListener(new MouseAdapter()
+			{
+				@Override
+				public void mouseReleased(MouseEvent e)
+				{
+					List<String> av = g.availNodes();
+					for (String k : av)
+					{
+						int[] p = pos.get(k);
+						if (p != null && Math.hypot(e.getX() - p[0], e.getY() - p[1]) < ("boss".equals(k) ? 22 : 15)) { onNode.accept(k); return; }
+					}
+				}
+			});
+			setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+		}
+
+		int[] p(Run.MapNode n, String k)
+		{
+			int w = getWidth(), h = getHeight();
+			int mx = 18;
+			int x = "boss".equals(k) ? w / 2 : mx + (int) ((w - mx * 2) * n.c / 6.0);
+			int y = h - 24 - n.r * ROW_H;
+			if ("boss".equals(k)) y = 26;
+			return new int[]{x, y};
+		}
+
+		@Override
+		protected void paintComponent(Graphics g0)
+		{
+			Graphics2D g2 = (Graphics2D) g0.create();
+			aa(g2);
+			Run r = g.run;
+			g2.setColor(new Color(0x26301f));
+			g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 10, 10);
+			pos.clear();
+			for (Map.Entry<String, Run.MapNode> en : r.map.nodes.entrySet()) pos.put(en.getKey(), p(en.getValue(), en.getKey()));
+			List<String> av = g.availNodes();
+			for (Map.Entry<String, Run.MapNode> en : r.map.nodes.entrySet())
+			{
+				int[] a0 = pos.get(en.getKey());
+				for (String nx : en.getValue().next)
+				{
+					int[] b = pos.get(nx);
+					if (b == null) continue;
+					boolean walked = r.visited.contains(en.getKey()) && (r.visited.contains(nx) || nx.equals(r.pos));
+					g2.setStroke(walked ? new BasicStroke(3f) : new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f, new float[]{4f, 4f}, 0f));
+					g2.setColor(walked ? Theme.ORANGE : new Color(0x7a6a50));
+					g2.drawLine(a0[0], a0[1], b[0], b[1]);
+				}
+			}
+			long t = System.currentTimeMillis();
+			for (Map.Entry<String, Run.MapNode> en : r.map.nodes.entrySet())
+			{
+				String k = en.getKey();
+				int[] pp = pos.get(k);
+				boolean boss = "boss".equals(k);
+				int rad = boss ? 20 : 12;
+				boolean avail = av.contains(k), visited = r.visited.contains(k), here = k.equals(r.pos);
+				g2.setColor(visited ? new Color(0x5a4a30) : new Color(0x3e3529));
+				g2.fillOval(pp[0] - rad, pp[1] - rad, rad * 2, rad * 2);
+				if (avail)
+				{
+					float pulse = (float) (0.5 + 0.5 * Math.sin(t / 250.0));
+					g2.setStroke(new BasicStroke(2.5f));
+					g2.setColor(new Color(1f, 1f, 0f, 0.5f + pulse * 0.5f));
+					g2.drawOval(pp[0] - rad - 2, pp[1] - rad - 2, rad * 2 + 4, rad * 2 + 4);
+				}
+				else
+				{
+					g2.setStroke(new BasicStroke(1f));
+					g2.setColor(here ? Theme.ORANGE : Theme.EDGE);
+					g2.drawOval(pp[0] - rad, pp[1] - rad, rad * 2, rad * 2);
+				}
+				Image ic = boss ? a.mob(r.boss.get(0), null) : a.emoji(GameView.nodeEmoji(en.getValue().type));
+				if (!visited || here || boss) img(g2, ic, pp[0] - rad + 3, pp[1] - rad + 3, rad * 2 - 6, rad * 2 - 6);
+				else { g2.setColor(Theme.DIM); g2.setFont(Theme.bold.deriveFont(12f)); g2.drawString("x", pp[0] - 3, pp[1] + 4); }
+			}
+			g2.dispose();
+		}
+	}
+}

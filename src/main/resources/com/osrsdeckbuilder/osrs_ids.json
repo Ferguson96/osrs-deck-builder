@@ -1,0 +1,1538 @@
+{
+"cards": [
+{
+"card": "w_strike",
+"name": "Bronze Scimitar",
+"upgraded": "Iron Scimitar",
+"osrs": 1321,
+"osrsUpgraded": 1323
+},
+{
+"card": "w_defend",
+"name": "Bronze Kiteshield",
+"upgraded": "Iron Kiteshield",
+"osrs": 1189,
+"osrsUpgraded": 1191
+},
+{
+"card": "w_bash",
+"name": "Iron Warhammer",
+"upgraded": "Steel Warhammer",
+"osrs": 1335,
+"osrsUpgraded": 1339
+},
+{
+"card": "w_dds",
+"name": "Dragon Dagger",
+"upgraded": "Dragon Dagger (p++)",
+"osrs": 1215,
+"osrsUpgraded": 5698
+},
+{
+"card": "w_longsword",
+"name": "Steel Longsword",
+"upgraded": "Mithril Longsword",
+"osrs": 1295,
+"osrsUpgraded": 1299
+},
+{
+"card": "w_battleaxe",
+"name": "Mithril Battleaxe",
+"upgraded": "Adamant Battleaxe",
+"osrs": 1369,
+"osrsUpgraded": 1371
+},
+{
+"card": "w_ascim",
+"name": "Adamant Scimitar",
+"upgraded": "Rune Scimitar",
+"osrs": 1331,
+"osrsUpgraded": 1333
+},
+{
+"card": "w_2h",
+"name": "Adamant 2h Sword",
+"upgraded": "Rune 2h Sword",
+"osrs": 1317,
+"osrsUpgraded": 1319
+},
+{
+"card": "w_kite",
+"name": "Adamant Kiteshield",
+"upgraded": "Rune Kiteshield",
+"osrs": 1199,
+"osrsUpgraded": 1201
+},
+{
+"card": "w_legs",
+"name": "Rune Platelegs",
+"upgraded": "Dragon Platelegs",
+"osrs": 1079,
+"osrsUpgraded": 4087
+},
+{
+"card": "w_plate",
+"name": "Rune Platebody",
+"upgraded": "Dragon Platebody",
+"osrs": 1127,
+"osrsUpgraded": 21892
+},
+{
+"card": "w_zspear",
+"name": "Zamorakian Spear",
+"upgraded": "Zamorakian Hasta",
+"osrs": 11824,
+"osrsUpgraded": 11889
+},
+{
+"card": "w_defender",
+"name": "Rune Defender",
+"upgraded": "Dragon Defender",
+"osrs": 8850,
+"osrsUpgraded": 12954
+},
+{
+"card": "w_burst",
+"name": "Burst of Strength",
+"upgraded": "Superhuman Strength",
+"osrs": "PRAYER_BURST_OF_STRENGTH",
+"osrsUpgraded": "PRAYER_SUPERHUMAN_STRENGTH"
+},
+{
+"card": "w_swap",
+"name": "Weapon Swap",
+"upgraded": "Weapon Swap+",
+"osrs": null,
+"osrsUpgraded": null
+},
+{
+"card": "w_dscim",
+"name": "Dragon Scimitar",
+"upgraded": "Dragon Scimitar+",
+"osrs": 4587,
+"osrsUpgraded": 4587
+},
+{
+"card": "w_dmace",
+"name": "Dragon Mace",
+"upgraded": "Dragon Mace+",
+"osrs": 1434,
+"osrsUpgraded": 1434
+},
+{
+"card": "w_dspear",
+"name": "Dragon Spear",
+"upgraded": "Dragon Spear+",
+"osrs": 1249,
+"osrsUpgraded": 1249
+},
+{
+"card": "w_gmaul",
+"name": "Granite Maul",
+"upgraded": "Granite Maul (or)",
+"osrs": 4153,
+"osrsUpgraded": 12848
+},
+{
+"card": "w_whip",
+"name": "Abyssal Whip",
+"upgraded": "Abyssal Tentacle",
+"osrs": 4151,
+"osrsUpgraded": 12006
+},
+{
+"card": "w_dharok",
+"name": "Dharok's Greataxe",
+"upgraded": "Dharok's Greataxe+",
+"osrs": 4718,
+"osrsUpgraded": 4718
+},
+{
+"card": "w_guthan",
+"name": "Guthan's Warspear",
+"upgraded": "Guthan's Warspear+",
+"osrs": 4726,
+"osrsUpgraded": 4726
+},
+{
+"card": "w_verac",
+"name": "Verac's Flail",
+"upgraded": "Verac's Flail+",
+"osrs": 4755,
+"osrsUpgraded": 4755
+},
+{
+"card": "w_torag",
+"name": "Torag's Hammers",
+"upgraded": "Torag's Hammers+",
+"osrs": 4747,
+"osrsUpgraded": 4747
+},
+{
+"card": "w_slam",
+"name": "Dragonfire Shield Bash",
+"upgraded": "Dragonfire Shield Bash+",
+"osrs": 11283,
+"osrsUpgraded": 11283
+},
+{
+"card": "w_tko",
+"name": "Tzhaar-Ket-Om",
+"upgraded": "Tzhaar-Ket-Om+",
+"osrs": 6528,
+"osrsUpgraded": 6528
+},
+{
+"card": "w_dba",
+"name": "Dragon Battleaxe",
+"upgraded": "Dragon Battleaxe+",
+"osrs": 1377,
+"osrsUpgraded": 1377
+},
+{
+"card": "w_ultstr",
+"name": "Ultimate Strength",
+"upgraded": "Ultimate Strength+",
+"osrs": "PRAYER_ULTIMATE_STRENGTH",
+"osrsUpgraded": "PRAYER_ULTIMATE_STRENGTH"
+},
+{
+"card": "w_retal",
+"name": "Auto Retaliate",
+"upgraded": "Auto Retaliate+",
+"osrs": null,
+"osrsUpgraded": null
+},
+{
+"card": "w_ags",
+"name": "Armadyl Godsword",
+"upgraded": "Armadyl Godsword+",
+"osrs": 11802,
+"osrsUpgraded": 11802
+},
+{
+"card": "w_bgs",
+"name": "Bandos Godsword",
+"upgraded": "Bandos Godsword+",
+"osrs": 11804,
+"osrsUpgraded": 11804
+},
+{
+"card": "w_sgs",
+"name": "Saradomin Godsword",
+"upgraded": "Saradomin Godsword+",
+"osrs": 11806,
+"osrsUpgraded": 11806
+},
+{
+"card": "w_zgs",
+"name": "Zamorak Godsword",
+"upgraded": "Zamorak Godsword+",
+"osrs": 11808,
+"osrsUpgraded": 11808
+},
+{
+"card": "w_claws",
+"name": "Dragon Claws",
+"upgraded": "Dragon Claws+",
+"osrs": 13652,
+"osrsUpgraded": 13652
+},
+{
+"card": "w_elder",
+"name": "Elder Maul",
+"upgraded": "Elder Maul+",
+"osrs": 21003,
+"osrsUpgraded": 21003
+},
+{
+"card": "w_scythe",
+"name": "Scythe of Vitur",
+"upgraded": "Scythe of Vitur+",
+"osrs": 22325,
+"osrsUpgraded": 22325
+},
+{
+"card": "w_soul",
+"name": "Soulreaper Axe",
+"upgraded": "Soulreaper Axe+",
+"osrs": 28338,
+"osrsUpgraded": 28338
+},
+{
+"card": "w_piety",
+"name": "Piety",
+"upgraded": "Piety+",
+"osrs": "PRAYER_PIETY",
+"osrsUpgraded": "PRAYER_PIETY"
+},
+{
+"card": "w_turmoil",
+"name": "Turmoil",
+"upgraded": "Turmoil+",
+"osrs": null,
+"osrsUpgraded": null
+},
+{
+"card": "r_strike",
+"name": "Oak Shortbow",
+"upgraded": "Willow Shortbow",
+"osrs": 843,
+"osrsUpgraded": 849
+},
+{
+"card": "r_defend",
+"name": "Leather Body",
+"upgraded": "Hardleather Body",
+"osrs": 1129,
+"osrsUpgraded": 1131
+},
+{
+"card": "r_dart",
+"name": "Bronze Darts (p)",
+"upgraded": "Iron Darts (p+)",
+"osrs": 812,
+"osrsUpgraded": 5629
+},
+{
+"card": "r_msb",
+"name": "Magic Shortbow",
+"upgraded": "Magic Shortbow (i)",
+"osrs": 861,
+"osrsUpgraded": 12788
+},
+{
+"card": "r_longbow",
+"name": "Maple Longbow",
+"upgraded": "Yew Longbow",
+"osrs": 851,
+"osrsUpgraded": 855
+},
+{
+"card": "r_knives",
+"name": "Mithril Knives",
+"upgraded": "Rune Knives",
+"osrs": 866,
+"osrsUpgraded": 868
+},
+{
+"card": "r_dhide",
+"name": "Green D'hide Body",
+"upgraded": "Blue D'hide Body",
+"osrs": 1135,
+"osrsUpgraded": 2499
+},
+{
+"card": "r_step",
+"name": "Step Back",
+"upgraded": "Step Back+",
+"osrs": null,
+"osrsUpgraded": null
+},
+{
+"card": "r_ava",
+"name": "Ava's Attractor",
+"upgraded": "Ava's Accumulator",
+"osrs": 10498,
+"osrsUpgraded": 10499
+},
+{
+"card": "r_wpoison",
+"name": "Weapon Poison (+)",
+"upgraded": "Weapon Poison (++)",
+"osrs": 5937,
+"osrsUpgraded": 5940
+},
+{
+"card": "r_trap",
+"name": "Box Trap",
+"upgraded": "Box Trap+",
+"osrs": 10008,
+"osrsUpgraded": 10008
+},
+{
+"card": "r_chin",
+"name": "Grey Chinchompa",
+"upgraded": "Red Chinchompa",
+"osrs": 10033,
+"osrsUpgraded": 10034
+},
+{
+"card": "r_emerald",
+"name": "Emerald Bolts (e)",
+"upgraded": "Emerald Bolts (e)+",
+"osrs": 9241,
+"osrsUpgraded": 9241
+},
+{
+"card": "r_opal",
+"name": "Opal Bolts (e)",
+"upgraded": "Opal Bolts (e)+",
+"osrs": 9236,
+"osrsUpgraded": 9236
+},
+{
+"card": "r_jade",
+"name": "Jade Bolts (e)",
+"upgraded": "Jade Bolts (e)+",
+"osrs": 9237,
+"osrsUpgraded": 9237
+},
+{
+"card": "r_rcb",
+"name": "Rune Crossbow",
+"upgraded": "Dragon Crossbow",
+"osrs": 9185,
+"osrsUpgraded": 21902
+},
+{
+"card": "r_sharp",
+"name": "Sharp Eye",
+"upgraded": "Hawk Eye",
+"osrs": "PRAYER_SHARP_EYE",
+"osrsUpgraded": "PRAYER_HAWK_EYE"
+},
+{
+"card": "r_steady",
+"name": "Steady Aim",
+"upgraded": "Steady Aim+",
+"osrs": null,
+"osrsUpgraded": null
+},
+{
+"card": "r_blowpipe",
+"name": "Toxic Blowpipe",
+"upgraded": "Toxic Blowpipe+",
+"osrs": 12926,
+"osrsUpgraded": 12926
+},
+{
+"card": "r_diamond",
+"name": "Diamond Bolts (e)",
+"upgraded": "Diamond Bolts (e)+",
+"osrs": 9243,
+"osrsUpgraded": 9243
+},
+{
+"card": "r_onyx",
+"name": "Onyx Bolts (e)",
+"upgraded": "Onyx Bolts (e)+",
+"osrs": 9245,
+"osrsUpgraded": 9245
+},
+{
+"card": "r_dknives",
+"name": "Dragon Knives",
+"upgraded": "Dragon Knives (p++)",
+"osrs": 22804,
+"osrsUpgraded": 22810
+},
+{
+"card": "r_karil",
+"name": "Karil's Crossbow",
+"upgraded": "Karil's Crossbow+",
+"osrs": 4734,
+"osrsUpgraded": 4734
+},
+{
+"card": "r_darkbow",
+"name": "Dark Bow",
+"upgraded": "Dark Bow+",
+"osrs": 11235,
+"osrsUpgraded": 11235
+},
+{
+"card": "r_acb",
+"name": "Armadyl Crossbow",
+"upgraded": "Armadyl Crossbow+",
+"osrs": 11785,
+"osrsUpgraded": 11785
+},
+{
+"card": "r_serp",
+"name": "Serpentine Helm",
+"upgraded": "Serpentine Helm+",
+"osrs": 12931,
+"osrsUpgraded": 12931
+},
+{
+"card": "r_kbwan",
+"name": "Karambwan Poison",
+"upgraded": "Karambwan Poison+",
+"osrs": 3142,
+"osrsUpgraded": 3142
+},
+{
+"card": "r_craw",
+"name": "Craw's Bow",
+"upgraded": "Craw's Bow+",
+"osrs": 22547,
+"osrsUpgraded": 22547
+},
+{
+"card": "r_safe",
+"name": "Safespot",
+"upgraded": "Safespot+",
+"osrs": null,
+"osrsUpgraded": null
+},
+{
+"card": "r_rapid",
+"name": "Rapid Fire",
+"upgraded": "Rapid Fire+",
+"osrs": null,
+"osrsUpgraded": null
+},
+{
+"card": "r_eagle",
+"name": "Eagle Eye",
+"upgraded": "Eagle Eye+",
+"osrs": "PRAYER_EAGLE_EYE",
+"osrsUpgraded": "PRAYER_EAGLE_EYE"
+},
+{
+"card": "r_ruby",
+"name": "Ruby Bolts (e)",
+"upgraded": "Ruby Bolts (e)+",
+"osrs": 9242,
+"osrsUpgraded": 9242
+},
+{
+"card": "r_tbow",
+"name": "Twisted Bow",
+"upgraded": "Twisted Bow+",
+"osrs": 20997,
+"osrsUpgraded": 20997
+},
+{
+"card": "r_bofa",
+"name": "Bow of Faerdhinen",
+"upgraded": "Bow of Faerdhinen+",
+"osrs": 25865,
+"osrsUpgraded": 25865
+},
+{
+"card": "r_zcb",
+"name": "Zaryte Crossbow",
+"upgraded": "Zaryte Crossbow+",
+"osrs": 26374,
+"osrsUpgraded": 26374
+},
+{
+"card": "r_ballista",
+"name": "Heavy Ballista",
+"upgraded": "Heavy Ballista+",
+"osrs": 19481,
+"osrsUpgraded": 19481
+},
+{
+"card": "r_venator",
+"name": "Venator Bow",
+"upgraded": "Venator Bow+",
+"osrs": 27610,
+"osrsUpgraded": 27610
+},
+{
+"card": "r_webweaver",
+"name": "Webweaver Bow",
+"upgraded": "Webweaver Bow+",
+"osrs": 27652,
+"osrsUpgraded": 27652
+},
+{
+"card": "r_dizana",
+"name": "Dizana's Quiver",
+"upgraded": "Dizana's Quiver+",
+"osrs": 28947,
+"osrsUpgraded": 28947
+},
+{
+"card": "r_rigour",
+"name": "Rigour",
+"upgraded": "Rigour+",
+"osrs": "PRAYER_RIGOUR",
+"osrsUpgraded": "PRAYER_RIGOUR"
+},
+{
+"card": "t_dknife",
+"name": "Dragon Knife",
+"upgraded": "Dragon Knife (p++)",
+"osrs": 22804,
+"osrsUpgraded": 22810
+},
+{
+"card": "t_bknife",
+"name": "Bronze Knife",
+"upgraded": "Bronze Knife+",
+"osrs": 864,
+"osrsUpgraded": 864
+},
+{
+"card": "m_strike",
+"name": "Wind Strike",
+"upgraded": "Wind Bolt",
+"osrs": "SPELL_WIND_STRIKE",
+"osrsUpgraded": "SPELL_WIND_BOLT"
+},
+{
+"card": "m_defend",
+"name": "Wizard Robe",
+"upgraded": "Xerician Robe",
+"osrs": 577,
+"osrsUpgraded": 13387
+},
+{
+"card": "m_craft",
+"name": "Craft Runes",
+"upgraded": "Craft Runes+",
+"osrs": 7936,
+"osrsUpgraded": 7936
+},
+{
+"card": "m_blast",
+"name": "Fire Blast",
+"upgraded": "Fire Wave",
+"osrs": "SPELL_FIRE_BLAST",
+"osrsUpgraded": "SPELL_FIRE_WAVE"
+},
+{
+"card": "m_sol",
+"name": "Staff of Light",
+"upgraded": "Staff of Light+",
+"osrs": 22296,
+"osrsUpgraded": 22296
+},
+{
+"card": "m_earth",
+"name": "Earth Bolt",
+"upgraded": "Earth Blast",
+"osrs": "SPELL_EARTH_BOLT",
+"osrsUpgraded": "SPELL_EARTH_BLAST"
+},
+{
+"card": "m_water",
+"name": "Water Wave",
+"upgraded": "Water Surge",
+"osrs": "SPELL_WATER_WAVE",
+"osrsUpgraded": "SPELL_WATER_SURGE"
+},
+{
+"card": "m_bind",
+"name": "Bind",
+"upgraded": "Snare",
+"osrs": "SPELL_BIND",
+"osrsUpgraded": "SPELL_SNARE"
+},
+{
+"card": "m_weaken",
+"name": "Weaken",
+"upgraded": "Enfeeble",
+"osrs": "SPELL_WEAKEN",
+"osrsUpgraded": "SPELL_ENFEEBLE"
+},
+{
+"card": "m_curse",
+"name": "Curse",
+"upgraded": "Vulnerability",
+"osrs": "SPELL_CURSE",
+"osrsUpgraded": "SPELL_VULNERABILITY"
+},
+{
+"card": "m_robe",
+"name": "Mystic Robe Top",
+"upgraded": "Ahrim's Robetop",
+"osrs": 4091,
+"osrsUpgraded": 4712
+},
+{
+"card": "m_smoke",
+"name": "Smoke Rush",
+"upgraded": "Smoke Burst",
+"osrs": "SPELL_SMOKE_RUSH",
+"osrsUpgraded": "SPELL_SMOKE_BURST"
+},
+{
+"card": "m_icerush",
+"name": "Ice Rush",
+"upgraded": "Ice Burst",
+"osrs": "SPELL_ICE_RUSH",
+"osrsUpgraded": "SPELL_ICE_BURST"
+},
+{
+"card": "m_crumble",
+"name": "Crumble Undead",
+"upgraded": "Crumble Undead+",
+"osrs": "SPELL_CRUMBLE_UNDEAD",
+"osrsUpgraded": "SPELL_CRUMBLE_UNDEAD"
+},
+{
+"card": "m_alch",
+"name": "Low Level Alchemy",
+"upgraded": "High Level Alchemy",
+"osrs": "SPELL_LOW_LEVEL_ALCHEMY",
+"osrsUpgraded": "SPELL_HIGH_LEVEL_ALCHEMY"
+},
+{
+"card": "m_trident",
+"name": "Trident of the Seas",
+"upgraded": "Trident of the Swamp",
+"osrs": 11905,
+"osrsUpgraded": 12899
+},
+{
+"card": "m_will",
+"name": "Mystic Will",
+"upgraded": "Mystic Lore",
+"osrs": "PRAYER_MYSTIC_WILL",
+"osrsUpgraded": "PRAYER_MYSTIC_LORE"
+},
+{
+"card": "m_shadow",
+"name": "Shadow Blitz",
+"upgraded": "Shadow Barrage",
+"osrs": "SPELL_SHADOW_BLITZ",
+"osrsUpgraded": "SPELL_SHADOW_BARRAGE"
+},
+{
+"card": "m_blood",
+"name": "Blood Blitz",
+"upgraded": "Blood Barrage",
+"osrs": "SPELL_BLOOD_BLITZ",
+"osrsUpgraded": "SPELL_BLOOD_BARRAGE"
+},
+{
+"card": "m_ice",
+"name": "Ice Blitz",
+"upgraded": "Ice Barrage",
+"osrs": "SPELL_ICE_BLITZ",
+"osrsUpgraded": "SPELL_ICE_BARRAGE"
+},
+{
+"card": "m_stun",
+"name": "Stun",
+"upgraded": "Stun+",
+"osrs": "SPELL_STUN",
+"osrsUpgraded": "SPELL_STUN"
+},
+{
+"card": "m_entangle",
+"name": "Entangle",
+"upgraded": "Entangle+",
+"osrs": "SPELL_ENTANGLE",
+"osrsUpgraded": "SPELL_ENTANGLE"
+},
+{
+"card": "m_veng",
+"name": "Vengeance",
+"upgraded": "Vengeance+",
+"osrs": "SPELL_VENGEANCE",
+"osrsUpgraded": "SPELL_VENGEANCE"
+},
+{
+"card": "m_tome",
+"name": "Tome of Fire",
+"upgraded": "Tome of Fire+",
+"osrs": 20714,
+"osrsUpgraded": 20714
+},
+{
+"card": "m_thrall",
+"name": "Greater Ghost Thrall",
+"upgraded": "Greater Ghost Thrall+",
+"osrs": "SPELL_RESURRECT_GREATER_GHOST",
+"osrsUpgraded": "SPELL_RESURRECT_GREATER_GHOST"
+},
+{
+"card": "m_abyss",
+"name": "Abyssal Runecrafting",
+"upgraded": "Abyssal Runecrafting+",
+"osrs": 7936,
+"osrsUpgraded": 7936
+},
+{
+"card": "m_charge",
+"name": "Charge",
+"upgraded": "Charge+",
+"osrs": "SPELL_CHARGE",
+"osrsUpgraded": "SPELL_CHARGE"
+},
+{
+"card": "m_sotd",
+"name": "Staff of the Dead",
+"upgraded": "Toxic Staff of the Dead",
+"osrs": 11791,
+"osrsUpgraded": 12904
+},
+{
+"card": "m_eldritch",
+"name": "Eldritch Nightmare Staff",
+"upgraded": "Eldritch Nightmare Staff+",
+"osrs": 24425,
+"osrsUpgraded": 24425
+},
+{
+"card": "m_might",
+"name": "Mystic Might",
+"upgraded": "Mystic Might+",
+"osrs": "PRAYER_MYSTIC_MIGHT",
+"osrsUpgraded": "PRAYER_MYSTIC_MIGHT"
+},
+{
+"card": "m_transfer",
+"name": "Special Attack Transfer",
+"upgraded": "Special Attack Transfer+",
+"osrs": "SPELL_ENERGY_TRANSFER",
+"osrsUpgraded": "SPELL_ENERGY_TRANSFER"
+},
+{
+"card": "m_surge",
+"name": "Fire Surge",
+"upgraded": "Fire Surge+",
+"osrs": "SPELL_FIRE_SURGE",
+"osrsUpgraded": "SPELL_FIRE_SURGE"
+},
+{
+"card": "m_volatile",
+"name": "Volatile Nightmare Staff",
+"upgraded": "Volatile Nightmare Staff+",
+"osrs": 24424,
+"osrsUpgraded": 24424
+},
+{
+"card": "m_tumeken",
+"name": "Tumeken's Shadow",
+"upgraded": "Tumeken's Shadow+",
+"osrs": 27275,
+"osrsUpgraded": 27275
+},
+{
+"card": "m_sang",
+"name": "Sanguinesti Staff",
+"upgraded": "Sanguinesti Staff+",
+"osrs": 22323,
+"osrsUpgraded": 22323
+},
+{
+"card": "m_kodai",
+"name": "Kodai Wand",
+"upgraded": "Kodai Wand+",
+"osrs": 21006,
+"osrsUpgraded": 21006
+},
+{
+"card": "m_harm",
+"name": "Harmonised Nightmare Staff",
+"upgraded": "Harmonised Nightmare Staff+",
+"osrs": 24423,
+"osrsUpgraded": 24423
+},
+{
+"card": "m_accursed",
+"name": "Accursed Sceptre",
+"upgraded": "Accursed Sceptre+",
+"osrs": 27662,
+"osrsUpgraded": 27662
+},
+{
+"card": "m_augury",
+"name": "Augury",
+"upgraded": "Augury+",
+"osrs": "PRAYER_AUGURY",
+"osrsUpgraded": "PRAYER_AUGURY"
+},
+{
+"card": "n_shark",
+"name": "Shark",
+"upgraded": "Manta Ray",
+"osrs": 385,
+"osrsUpgraded": 391
+},
+{
+"card": "n_karam",
+"name": "Cooked Karambwan",
+"upgraded": "Cooked Karambwan+",
+"osrs": 3144,
+"osrsUpgraded": 3144
+},
+{
+"card": "n_bones",
+"name": "Dragon Bones",
+"upgraded": "Superior Dragon Bones",
+"osrs": 536,
+"osrsUpgraded": 22124
+},
+{
+"card": "n_shortcut",
+"name": "Agility Shortcut",
+"upgraded": "Agility Shortcut+",
+"osrs": null,
+"osrsUpgraded": null
+},
+{
+"card": "n_pick",
+"name": "Pickpocket",
+"upgraded": "Pickpocket+",
+"osrs": 995,
+"osrsUpgraded": 995
+},
+{
+"card": "n_rock",
+"name": "Rock Skin",
+"upgraded": "Steel Skin",
+"osrs": "PRAYER_ROCK_SKIN",
+"osrsUpgraded": "PRAYER_STEEL_SKIN"
+},
+{
+"card": "n_specres",
+"name": "Special Restore",
+"upgraded": "Special Restore+",
+"osrs": null,
+"osrsUpgraded": null
+},
+{
+"card": "n_dfs",
+"name": "Dragonfire Shield",
+"upgraded": "Ancient Wyvern Shield",
+"osrs": 11283,
+"osrsUpgraded": 21633
+},
+{
+"card": "n_stam",
+"name": "Stamina Boost",
+"upgraded": "Stamina Boost+",
+"osrs": 12625,
+"osrsUpgraded": 12625
+},
+{
+"card": "n_redemp",
+"name": "Redemption",
+"upgraded": "Redemption+",
+"osrs": "PRAYER_REDEMPTION",
+"osrsUpgraded": "PRAYER_REDEMPTION"
+},
+{
+"card": "n_dwh",
+"name": "Dragon Warhammer",
+"upgraded": "Dragon Warhammer+",
+"osrs": 13576,
+"osrsUpgraded": 13576
+}
+],
+"npcs": [
+{
+"enemy": "goblin",
+"name": "Goblin",
+"npcId": null
+},
+{
+"enemy": "rat",
+"name": "Giant Rat",
+"npcId": null
+},
+{
+"enemy": "chicken",
+"name": "Chicken",
+"npcId": null
+},
+{
+"enemy": "cow",
+"name": "Cow",
+"npcId": null
+},
+{
+"enemy": "man",
+"name": "Man",
+"npcId": null
+},
+{
+"enemy": "woman",
+"name": "Woman",
+"npcId": null
+},
+{
+"enemy": "imp",
+"name": "Imp",
+"npcId": null
+},
+{
+"enemy": "alkharid",
+"name": "Al-Kharid Warrior",
+"npcId": null
+},
+{
+"enemy": "dwiz",
+"name": "Dark Wizard",
+"npcId": null
+},
+{
+"enemy": "hillgiant",
+"name": "Hill Giant",
+"npcId": null
+},
+{
+"enemy": "mossgiant",
+"name": "Moss Giant",
+"npcId": null
+},
+{
+"enemy": "skeleton",
+"name": "Skeleton",
+"npcId": null
+},
+{
+"enemy": "zombie",
+"name": "Zombie",
+"npcId": null
+},
+{
+"enemy": "barbarian",
+"name": "Barbarian",
+"npcId": null
+},
+{
+"enemy": "highway",
+"name": "Highwayman",
+"npcId": null
+},
+{
+"enemy": "bkt",
+"name": "Black Knight Titan",
+"npcId": null
+},
+{
+"enemy": "mole",
+"name": "Giant Mole",
+"npcId": 5779
+},
+{
+"enemy": "bryophyta",
+"name": "Bryophyta",
+"npcId": 8195
+},
+{
+"enemy": "growthling",
+"name": "Growthling",
+"npcId": null
+},
+{
+"enemy": "obor",
+"name": "Obor",
+"npcId": 7416
+},
+{
+"enemy": "elvarg",
+"name": "Elvarg",
+"npcId": null
+},
+{
+"enemy": "revimp",
+"name": "Revenant Imp",
+"npcId": null
+},
+{
+"enemy": "revgob",
+"name": "Revenant Goblin",
+"npcId": null
+},
+{
+"enemy": "gdemon",
+"name": "Greater Demon",
+"npcId": null
+},
+{
+"enemy": "bdemon",
+"name": "Black Demon",
+"npcId": null
+},
+{
+"enemy": "druid",
+"name": "Chaos Druid",
+"npcId": null
+},
+{
+"enemy": "gdragon",
+"name": "Green Dragon",
+"npcId": null
+},
+{
+"enemy": "ankou",
+"name": "Ankou",
+"npcId": null
+},
+{
+"enemy": "icegiant",
+"name": "Ice Giant",
+"npcId": null
+},
+{
+"enemy": "dwarrior",
+"name": "Dark Warrior",
+"npcId": null
+},
+{
+"enemy": "bandit",
+"name": "Bandit",
+"npcId": null
+},
+{
+"enemy": "scorpion",
+"name": "Scorpion",
+"npcId": null
+},
+{
+"enemy": "chaosele",
+"name": "Chaos Elemental",
+"npcId": 2054
+},
+{
+"enemy": "scorpia",
+"name": "Scorpia",
+"npcId": 6615
+},
+{
+"enemy": "scguard",
+"name": "Scorpia's Guardian",
+"npcId": null
+},
+{
+"enemy": "crazyarch",
+"name": "Crazy Archaeologist",
+"npcId": 6618
+},
+{
+"enemy": "revknight",
+"name": "Revenant Knight",
+"npcId": null
+},
+{
+"enemy": "kbd",
+"name": "King Black Dragon",
+"npcId": 239
+},
+{
+"enemy": "vetion",
+"name": "Vet'ion",
+"npcId": 6611
+},
+{
+"enemy": "hellhound",
+"name": "Skeleton Hellhound",
+"npcId": null
+},
+{
+"enemy": "tzkih",
+"name": "Tz-Kih",
+"npcId": null
+},
+{
+"enemy": "tzkek",
+"name": "Tz-Kek",
+"npcId": null
+},
+{
+"enemy": "tzkeks",
+"name": "Small Tz-Kek",
+"npcId": null
+},
+{
+"enemy": "tokxil",
+"name": "Tok-Xil",
+"npcId": null
+},
+{
+"enemy": "mejkot",
+"name": "Yt-MejKot",
+"npcId": null
+},
+{
+"enemy": "ketzek",
+"name": "Ket-Zek",
+"npcId": null
+},
+{
+"enemy": "aviansie",
+"name": "Aviansie",
+"npcId": null
+},
+{
+"enemy": "spmage",
+"name": "Spiritual Mage",
+"npcId": null
+},
+{
+"enemy": "spranger",
+"name": "Spiritual Ranger",
+"npcId": null
+},
+{
+"enemy": "spwarrior",
+"name": "Spiritual Warrior",
+"npcId": null
+},
+{
+"enemy": "abyssal",
+"name": "Abyssal Demon",
+"npcId": 415
+},
+{
+"enemy": "bloodveld",
+"name": "Bloodveld",
+"npcId": 484
+},
+{
+"enemy": "gargoyle",
+"name": "Gargoyle",
+"npcId": null
+},
+{
+"enemy": "graardor",
+"name": "General Graardor",
+"npcId": 2215
+},
+{
+"enemy": "strongstack",
+"name": "Sgt. Strongstack",
+"npcId": null
+},
+{
+"enemy": "steelwill",
+"name": "Sgt. Steelwill",
+"npcId": null
+},
+{
+"enemy": "kril",
+"name": "K'ril Tsutsaroth",
+"npcId": 3129
+},
+{
+"enemy": "zilyana",
+"name": "Commander Zilyana",
+"npcId": 2205
+},
+{
+"enemy": "kree",
+"name": "Kree'arra",
+"npcId": 3162
+},
+{
+"enemy": "jad",
+"name": "TzTok-Jad",
+"npcId": 3127
+},
+{
+"enemy": "hurkot",
+"name": "Yt-HurKot",
+"npcId": null
+},
+{
+"enemy": "zulrah",
+"name": "Zulrah",
+"npcId": 2042
+},
+{
+"enemy": "tdemon",
+"name": "Tormented Demon",
+"npcId": null
+},
+{
+"enemy": "callisto",
+"name": "Callisto",
+"npcId": 6503
+},
+{
+"enemy": "venenatis",
+"name": "Venenatis",
+"npcId": 6504
+},
+{
+"enemy": "spiderling",
+"name": "Spiderling",
+"npcId": null
+},
+{
+"enemy": "hobgoblin",
+"name": "Hobgoblin",
+"npcId": null
+},
+{
+"enemy": "ork",
+"name": "Ork",
+"npcId": null
+},
+{
+"enemy": "cyclops",
+"name": "Cyclops",
+"npcId": null
+},
+{
+"enemy": "jogre",
+"name": "Jogre",
+"npcId": null
+},
+{
+"enemy": "saraknight",
+"name": "Knight of Saradomin",
+"npcId": null
+},
+{
+"enemy": "saraprist",
+"name": "Saradomin Priest",
+"npcId": null
+},
+{
+"enemy": "werewolf",
+"name": "Werewolf",
+"npcId": null
+},
+{
+"enemy": "gorak",
+"name": "Gorak",
+"npcId": null
+},
+{
+"enemy": "icefiend",
+"name": "Icefiend",
+"npcId": null
+},
+{
+"enemy": "vampyre",
+"name": "Feral Vampyre",
+"npcId": null
+},
+{
+"enemy": "zhound",
+"name": "Hellhound",
+"npcId": null
+},
+{
+"enemy": "reaver",
+"name": "Blood Reaver",
+"npcId": null
+},
+{
+"enemy": "grimspike",
+"name": "Sgt. Grimspike",
+"npcId": null
+},
+{
+"enemy": "tstanon",
+"name": "Tstanon Karlak",
+"npcId": null
+},
+{
+"enemy": "zakln",
+"name": "Zakl'n Gritch",
+"npcId": null
+},
+{
+"enemy": "balfrug",
+"name": "Balfrug Kreeyath",
+"npcId": null
+},
+{
+"enemy": "starlight",
+"name": "Starlight",
+"npcId": null
+},
+{
+"enemy": "growler",
+"name": "Growler",
+"npcId": null
+},
+{
+"enemy": "bree",
+"name": "Bree",
+"npcId": null
+},
+{
+"enemy": "skree",
+"name": "Wingman Skree",
+"npcId": null
+},
+{
+"enemy": "geerin",
+"name": "Flockleader Geerin",
+"npcId": null
+},
+{
+"enemy": "kilisa",
+"name": "Flight Kilisa",
+"npcId": null
+},
+{
+"enemy": "nex",
+"name": "Nex",
+"npcId": 11278
+},
+{
+"enemy": "fumus",
+"name": "Fumus",
+"npcId": null
+},
+{
+"enemy": "umbra",
+"name": "Umbra",
+"npcId": null
+},
+{
+"enemy": "cruor",
+"name": "Cruor",
+"npcId": null
+},
+{
+"enemy": "glacies",
+"name": "Glacies",
+"npcId": null
+},
+{
+"enemy": "jalnib",
+"name": "Jal-Nib",
+"npcId": null
+},
+{
+"enemy": "jalmejrah",
+"name": "Jal-MejRah",
+"npcId": null
+},
+{
+"enemy": "jalak",
+"name": "Jal-Ak",
+"npcId": null
+},
+{
+"enemy": "jalakm",
+"name": "Jal-AkRek-Ket",
+"npcId": null
+},
+{
+"enemy": "jalakr",
+"name": "Jal-AkRek-Xil",
+"npcId": null
+},
+{
+"enemy": "jalakg",
+"name": "Jal-AkRek-Mej",
+"npcId": null
+},
+{
+"enemy": "jalimkot",
+"name": "Jal-ImKot",
+"npcId": null
+},
+{
+"enemy": "jalxil",
+"name": "Jal-Xil",
+"npcId": null
+},
+{
+"enemy": "jalzek",
+"name": "Jal-Zek",
+"npcId": null
+},
+{
+"enemy": "gabyssal",
+"name": "Greater Abyssal Demon",
+"npcId": 7410
+},
+{
+"enemy": "zuk",
+"name": "TzKal-Zuk",
+"npcId": 7706
+},
+{
+"enemy": "jadm",
+"name": "JalTok-Jad",
+"npcId": null
+},
+{
+"enemy": "mejjak",
+"name": "Jal-MejJak",
+"npcId": null
+},
+{
+"enemy": "berserker",
+"name": "Warband Berserker",
+"npcId": null
+},
+{
+"enemy": "warcher",
+"name": "Warband Archer",
+"npcId": null
+},
+{
+"enemy": "seer",
+"name": "Warband Seer",
+"npcId": null
+},
+{
+"enemy": "shaman",
+"name": "Serpent Shaman",
+"npcId": null
+},
+{
+"enemy": "jaguar",
+"name": "Jaguar Warrior",
+"npcId": null
+},
+{
+"enemy": "javelin",
+"name": "Javelin Colossus",
+"npcId": null
+},
+{
+"enemy": "shockwave",
+"name": "Shockwave Colossus",
+"npcId": null
+},
+{
+"enemy": "manticore",
+"name": "Manticore",
+"npcId": null
+},
+{
+"enemy": "minotaur",
+"name": "Minotaur",
+"npcId": null
+},
+{
+"enemy": "hueycoatl",
+"name": "The Hueycoatl",
+"npcId": null
+},
+{
+"enemy": "hueytail",
+"name": "Hueycoatl Tail",
+"npcId": null
+},
+{
+"enemy": "bloodmoon",
+"name": "Blood Moon",
+"npcId": null
+},
+{
+"enemy": "bjaguar",
+"name": "Blood Jaguar",
+"npcId": null
+},
+{
+"enemy": "bluemoon",
+"name": "Blue Moon",
+"npcId": null
+},
+{
+"enemy": "eclipse",
+"name": "Eclipse Moon",
+"npcId": null
+},
+{
+"enemy": "eclone",
+"name": "Eclipse Clone",
+"npcId": null
+},
+{
+"enemy": "sol",
+"name": "Sol Heredit",
+"npcId": null
+}
+]
+}
