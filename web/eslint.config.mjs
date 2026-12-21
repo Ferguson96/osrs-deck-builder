@@ -1,0 +1,5 @@
+// Lint config for the web port: catches identifiers the Java→JS translation left unresolved.
+const browser = ["window","document","navigator","localStorage","console","setTimeout","clearTimeout","setInterval","clearInterval","requestAnimationFrame","cancelAnimationFrame","performance","AudioContext","Worker","self","caches","fetch","URL","Blob","Image","HTMLCanvasElement","OffscreenCanvas","Path2D","DOMMatrix","TextEncoder","TextDecoder","btoa","atob","structuredClone","matchMedia","location","history","addEventListener","removeEventListener","postMessage","queueMicrotask","Response","Request","ImageData","createImageBitmap","alert","confirm","prompt","getComputedStyle","ResizeObserver","KeyboardEvent","PointerEvent","Event","CustomEvent","indexedDB","crypto","globalThis","process"];
+export default [{ files: ["**/*.js", "**/*.mjs"], languageOptions: { ecmaVersion: 2023, sourceType: "module",
+	globals: Object.fromEntries(browser.map(k => [k, "readonly"])) },
+	rules: { "no-undef": "error", "no-dupe-class-members": "error", "no-redeclare": "error", "no-unused-vars": ["warn", { args: "none" }] } }];
