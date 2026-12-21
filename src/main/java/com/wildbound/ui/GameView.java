@@ -632,7 +632,7 @@ public class GameView extends JPanel implements Engine.Listener
 			if (e.dead && e.minion) continue;
 			final int fi = i;
 			boolean tgt = g.cb.target == i;
-			en.add(new Tiles.EnemyTile(g, a, e, tgt, floats.getOrDefault("en" + e.uid, new ArrayList<>()), nar ? w - 6 : 230, nar, () -> act(() -> clickEnemy(fi))));
+			en.add(new Tiles.EnemyTile(g, a, e, tgt, floats.getOrDefault("en" + e.uid, new ArrayList<>()), nar ? w - 6 : 250, nar, () -> act(() -> clickEnemy(fi))));
 		}
 		full(en);
 		JPanel hp = center(0);

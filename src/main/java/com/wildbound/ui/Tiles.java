@@ -717,7 +717,7 @@ public final class Tiles
 		{
 			super(click);
 			this.g = g; this.a = a; this.e = e; this.target = target; this.fl = fl; this.compact = compact;
-			setPreferredSize(new Dimension(width, e.dead ? 30 : compact ? 80 : 96));
+			setPreferredSize(new Dimension(width, e.dead ? 30 : compact ? 96 : 120));
 			setToolTipText(Theme.clean(e.n));
 			if (!e.dead) live(this);
 		}
@@ -733,7 +733,7 @@ public final class Tiles
 			g2.setColor(target && !e.dead ? Theme.ORANGE : Theme.EDGE);
 			g2.setStroke(new BasicStroke(target && !e.dead ? 2f : 1f));
 			g2.drawRoundRect(0, 0, w - 2, h - 2, 8, 8);
-			int sp = e.dead ? 22 : compact ? 50 : 62;
+			int sp = e.dead ? 22 : compact ? 70 : 92;
 			if (e.dead)
 			{
 				java.awt.Composite old = g2.getComposite();
@@ -741,7 +741,7 @@ public final class Tiles
 				img(g2, a.mob(e.id, e.phase), 4, 4, sp, sp);
 				g2.setComposite(old);
 			}
-			else creature(g2, Assets.mobKey(e.id, e.phase), false, 4, 4, sp, e, fl, 1, "mv");
+			else creature(g2, Assets.mobKey(e.id, e.phase), false, 2, h - 26 - sp, sp, e, fl, 1, "mv");
 			int tx = sp + 8, tw = w - tx - 6;
 			g2.setFont(Theme.bold.deriveFont(12f));
 			FontMetrics fm = g2.getFontMetrics();
@@ -808,7 +808,7 @@ public final class Tiles
 					if (room > 20) { g2.setColor(Theme.DIM); g2.drawString(mn, ix + 2, iy + 12); }
 				}
 			}
-			floats(g2, a, fl, sp / 2 + 4, 40);
+			floats(g2, a, fl, sp / 2 + 4, 48);
 			g2.dispose();
 		}
 	}

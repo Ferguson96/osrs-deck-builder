@@ -687,6 +687,7 @@ public final class CreatureArt
 		Shape body = E(76, 86, 74, 44);
 		part(g, body, l.main);
 		patch(g, body, E(76, 98, 50, 20), l.belly);
+		bodyMarks(g, l, body, 76, 86, 74, 44);
 		for (double x : new double[]{60, 100}) { part(g, new RoundRectangle2D.Double(x - 7, 96, 14, 22, 10, 10), l.main); toes(g, l, l.main, x, 118, 14); }
 		headShadow(g, l, body, 56, 78, 40, 34);
 		if (l.has("shell")) { part(g, new Arc2D.Double(46, 58, 62, 50, 0, 180, Arc2D.CHORD), l.accent); }
@@ -701,7 +702,7 @@ public final class CreatureArt
 		Shape head = E(44, 54, 64, 56);
 		part(g, head, l.main);
 		patch(g, head, E(44, 70, 38, 22), l.belly);
-		bodyMarks(g, l, head, 44, 54, 64, 56);
+		bodyMarks(g, l, head, 44, 54, 64, 56, true);
 		if (l.has("skull")) flat(g, E(44, 56, 46, 32), alpha(l.belly, 200));
 		return new Face(44, 54, .92);
 	}
@@ -1069,8 +1070,7 @@ public final class CreatureArt
 				part(g, poly(cx - 6, top + 8, cx, top - 22, cx + 6, top + 8), hc);
 				break;
 			case "rhino":
-				part(g, poly(cx - 22, top + 40, cx - 30, top + 14, cx - 12, top + 34), hc);
-				break;
+				break; // drawn on the muzzle by face(), after the head
 			case "antlers":
 			{
 				Path2D p = new Path2D.Double();
@@ -1164,6 +1164,24 @@ public final class CreatureArt
 		}
 		boolean nose = !l.has("beak") && !l.kv.containsKey("snout") && !"snout".equals(l.get("mouth", "")) && l.body.matches("quad|round|tall|drake")
 			&& (furry(l) || "drake".equals(l.body) || l.kv.containsKey("ears")) && !l.has("skull");
+		if ("rhino".equals(l.get("horns", "")))
+		{
+			double k = baby ? .6 : 1, by = ey + 9 * s;
+			Path2D h = new Path2D.Double();
+			h.moveTo(f.x - 6 * s, by);
+			h.quadTo(f.x - 5 * s, by - 12 * s * k, f.x + 3 * s, by - 22 * s * k);
+			h.quadTo(f.x + 2 * s, by - 10 * s * k, f.x + 6 * s, by);
+			h.quadTo(f.x, by + 2 * s, f.x - 6 * s, by);
+			h.closePath();
+			Color hc = new Color(0xeadcc0);
+			part(g, h, hc);
+			g.setColor(alpha(line(hc), 150));
+			g.setStroke(new BasicStroke((float) (.9 * s), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+			for (int i = 1; i <= 2; i++) g.draw(new Arc2D.Double(f.x - 5 * s + i * s, by - i * 6 * s * k - 2 * s, 9 * s - i * 2 * s, 4 * s, 200, 140, Arc2D.OPEN));
+			nose = false;
+			// nostrils under the horn
+			for (int i = -1; i <= 1; i += 2) flat(g, E(f.x + i * 3.5 * s, by + 3 * s, 2.2 * s, 1.6 * s), line(l.main));
+		}
 		if (nose)
 		{
 			double ny = ey + 9 * s;
@@ -1540,7 +1558,10 @@ public final class CreatureArt
 	}
 
 	/** Marks on the body: spots, stripes, cracks, magma, moss, stars. */
-	private static void bodyMarks(Graphics2D g, Look l, Shape body, double cx, double cy, double w, double h)
+	private static void bodyMarks(Graphics2D g, Look l, Shape body, double cx, double cy, double w, double h) { bodyMarks(g, l, body, cx, cy, w, h, false); }
+
+	/** onHead skips cracks, magma veins and rifts, which read as glasses or scars across a face. */
+	private static void bodyMarks(Graphics2D g, Look l, Shape body, double cx, double cy, double w, double h, boolean onHead)
 	{
 		java.awt.Shape oldClip = g.getClip();
 		g.clip(body);
@@ -1552,7 +1573,7 @@ public final class CreatureArt
 			for (double[] p : pts) flat(g, E(cx + p[0] * w, cy + p[1] * h, p[2] * w, p[2] * w * .8), alpha(c, 200));
 		}
 		if (l.has("stripe")) { g.setColor(alpha(dark(l.main, .4), 180)); g.setStroke(new BasicStroke(5f)); for (int i = -1; i <= 1; i++) g.drawLine((int) (cx + i * w * .22), (int) (cy - h / 2), (int) (cx + i * w * .18), (int) (cy - h * .1)); }
-		if (l.has("cracks") || l.has("magma"))
+		if ((l.has("cracks") || l.has("magma")) && !onHead)
 		{
 			Color c = l.has("magma") ? new Color(0xffb02e) : dark(l.main, .4);
 			g.setColor(c);
