@@ -62,10 +62,12 @@ public final class Assets
 	}
 
 	/** A wild creature or rival; phase picks a variant for shifting bosses. */
-	public BufferedImage mob(String id, String phase)
+	public BufferedImage mob(String id, String phase) { return CreatureArt.get(mobKey(id, phase)); }
+
+	/** The art id for a creature in a given phase. */
+	public static String mobKey(String id, String phase)
 	{
-		if (phase != null && !"green".equals(phase) && CreatureArt.has(id + "_" + phase)) return CreatureArt.get(id + "_" + phase);
-		return CreatureArt.get(id);
+		return phase != null && !"green".equals(phase) && CreatureArt.has(id + "_" + phase) ? id + "_" + phase : id;
 	}
 
 	/** A boss's hatchling. */

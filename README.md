@@ -18,7 +18,7 @@ A creature-taming roguelike deckbuilder. Pick a partner creature, journey across
 - **Hatchlings**: rare cosmetic baby versions of each legendary (1/3000 to 1/350 depending on Feral Rank).
 - **Legendary moves** (Cataclysm, Skypiercer, Eclipse): permanent rare drops from Solaris.
 - **Field Journal** (collection log) and **Tamer Trials** (achievements from Novice to Legend).
-- Every creature is drawn in code as a chibi sprite; no external art assets.
+- Every creature is drawn in code as a cel-shaded, ink-outlined chibi sprite (no external art assets), and animates in battle: idle breathing or hovering, blinking, attack hops, hit flashes and knockback, heal sparkles and block shields.
 
 ![Creatures](docs/creatures.png)
 

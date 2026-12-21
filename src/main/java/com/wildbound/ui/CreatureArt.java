@@ -224,16 +224,89 @@ public final class CreatureArt
 
 	public static synchronized BufferedImage get(String id) { return get(id, false); }
 
-	/** A cached 128x128 sprite. Baby sprites are the cute hatchling versions of bosses. */
-	public static synchronized BufferedImage get(String id, boolean baby)
+	/** Base resolution of the cached master sprites (the drawing space is 128 units). */
+	static final int MASTER = 256;
+	private static final Map<String, BufferedImage> SIZED = new HashMap<>();
+	private static boolean blinkNow;
+	private static double faceX;
+
+	/** A cached master sprite. Baby sprites are the cute hatchling versions of legendaries. */
+	public static synchronized BufferedImage get(String id, boolean baby) { return master(id, baby, false); }
+
+	private static BufferedImage master(String id, boolean baby, boolean blink)
 	{
-		String key = id + (baby ? "#baby" : "");
+		String key = id + (baby ? "#baby" : "") + (blink ? "#blink" : "");
 		BufferedImage b = CACHE.get(key);
 		if (b == null)
 		{
-			b = render(look(id), 128, baby);
+			b = render(look(id), MASTER, baby, blink);
 			CACHE.put(key, b);
 		}
+		return b;
+	}
+
+	/** A sprite pre-scaled to px pixels with good filtering; blink gives the eyes-closed frame. */
+	public static synchronized BufferedImage frame(String id, boolean baby, boolean blink, int px)
+	{
+		px = Math.max(8, Math.min(MASTER, px));
+		String key = id + "|" + baby + "|" + blink + "|" + px;
+		BufferedImage b = SIZED.get(key);
+		if (b == null)
+		{
+			b = scaleDown(master(id, baby, blink), px);
+			SIZED.put(key, b);
+		}
+		return b;
+	}
+
+	/** The sprite's silhouette filled with one colour (for hit flashes and heal glows). */
+	public static synchronized BufferedImage tinted(String id, boolean baby, int px, int rgb)
+	{
+		px = Math.max(8, Math.min(MASTER, px));
+		String key = id + "|" + baby + "|tint" + Integer.toHexString(rgb) + "|" + px;
+		BufferedImage b = SIZED.get(key);
+		if (b == null)
+		{
+			BufferedImage src = frame(id, baby, false, px);
+			b = new BufferedImage(src.getWidth(), src.getHeight(), BufferedImage.TYPE_INT_ARGB);
+			for (int y = 0; y < src.getHeight(); y++)
+				for (int x = 0; x < src.getWidth(); x++)
+					b.setRGB(x, y, (src.getRGB(x, y) & 0xff000000) | (rgb & 0xffffff));
+			SIZED.put(key, b);
+		}
+		return b;
+	}
+
+	/** True for creatures that hover instead of standing (they bob instead of breathing). */
+	public static boolean hovers(String id)
+	{
+		Look l = look(id);
+		return "wisp".equals(l.body) || "bird".equals(l.body) || l.has("glow") && !"golem".equals(l.body);
+	}
+
+	/** Downscale in halving steps so thin lines stay smooth instead of shimmering. */
+	public static BufferedImage scaleDown(BufferedImage src, int px)
+	{
+		BufferedImage cur = src;
+		int w = src.getWidth(), h = src.getHeight();
+		int tw = px, th = Math.max(1, (int) Math.round(px * h / (double) w));
+		while (w / 2 >= tw && h / 2 >= th)
+		{
+			w /= 2; h /= 2;
+			cur = resize(cur, w, h);
+		}
+		if (w != tw || h != th) cur = resize(cur, tw, th);
+		return cur;
+	}
+
+	private static BufferedImage resize(BufferedImage src, int w, int h)
+	{
+		BufferedImage b = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB_PRE);
+		Graphics2D g = b.createGraphics();
+		g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+		g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+		g.drawImage(src, 0, 0, w, h, null);
+		g.dispose();
 		return b;
 	}
 
@@ -269,18 +342,78 @@ public final class CreatureArt
 	static Color dark(Color c, double t) { return mix(c, Color.BLACK, t); }
 	static Color alpha(Color c, int a) { return new Color(c.getRed(), c.getGreen(), c.getBlue(), a); }
 
-	private static Color line(Color c) { return dark(c, .55); }
+	/** Shift a colour's hue toward a target hue (hue-shifted shading reads as painted, not airbrushed). */
+	private static Color hueShift(Color c, float target, float amt, float sat, float bri)
+	{
+		float[] h = Color.RGBtoHSB(c.getRed(), c.getGreen(), c.getBlue(), null);
+		float d = target - h[0];
+		if (d > .5f) d -= 1f;
+		if (d < -.5f) d += 1f;
+		float hue = h[0] + d * amt * Math.min(1f, h[1] * 2.5f);
+		float s2 = Math.max(0f, Math.min(1f, h[1] * sat + (sat > 1 ? .04f : 0f)));
+		float b2 = Math.max(0f, Math.min(1f, h[2] * bri));
+		Color o = Color.getHSBColor((hue + 1f) % 1f, s2, b2);
+		return new Color(o.getRed(), o.getGreen(), o.getBlue(), c.getAlpha());
+	}
 
-	/** A shaded, outlined shape: the basic "cel" brush. */
+	/** Core shadow: cooler, deeper and a little more saturated. */
+	static Color shade(Color c) { return hueShift(c, .72f, .16f, 1.12f, .78f); }
+
+	/** Light side: warmer and paler. */
+	static Color tint(Color c) { return mix(hueShift(c, .13f, .1f, .85f, 1.12f), Color.WHITE, .22); }
+
+	/** Inner line art: a deep, hue-shifted version of the fill instead of black. */
+	private static Color line(Color c) { Color d = hueShift(c, .75f, .25f, 1.25f, .42f); return mix(d, new Color(0x1a1028), .35); }
+
+	private static double shadeOff(Shape s)
+	{
+		java.awt.geom.Rectangle2D r = s.getBounds2D();
+		return Math.max(1.8, Math.min(8, Math.min(r.getWidth(), r.getHeight()) * .14));
+	}
+
+	/** The crescent of a shape that faces away from the light (light comes from the upper left). */
+	private static Area shadowArea(Shape s)
+	{
+		double o = shadeOff(s);
+		Area a = new Area(s);
+		a.subtract(new Area(AffineTransform.getTranslateInstance(-o * .55, -o).createTransformedShape(s)));
+		return a;
+	}
+
+	private static Area rimArea(Shape s)
+	{
+		double o = shadeOff(s) * .38;
+		Area a = new Area(s);
+		a.subtract(new Area(AffineTransform.getTranslateInstance(o * .7, o).createTransformedShape(s)));
+		return a;
+	}
+
+	/** A cel-shaded, line-art shape: flat base, hard core shadow, thin warm rim light. */
 	private static void part(Graphics2D g, Shape s, Color c)
 	{
-		java.awt.Rectangle r = s.getBounds();
-		g.setPaint(new GradientPaint(0, r.y, light(c, .28), 0, r.y + r.height, dark(c, .1)));
-		g.fill(s);
 		g.setPaint(null);
+		g.setColor(c);
+		g.fill(s);
+		g.setColor(alpha(shade(c), c.getAlpha()));
+		g.fill(shadowArea(s));
+		g.setColor(alpha(tint(c), Math.min(c.getAlpha(), 150)));
+		g.fill(rimArea(s));
 		g.setColor(line(c));
-		g.setStroke(new BasicStroke(2.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+		g.setStroke(new BasicStroke(1.7f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 		g.draw(s);
+	}
+
+	/** A marking (belly, mask, patch) laid onto a parent shape and shaded with it. */
+	private static void patch(Graphics2D g, Shape parent, Shape s, Color c)
+	{
+		Area a = new Area(s);
+		a.intersect(new Area(parent));
+		g.setColor(c);
+		g.fill(a);
+		Area sh = shadowArea(parent);
+		sh.intersect(a);
+		g.setColor(alpha(shade(c), c.getAlpha()));
+		g.fill(sh);
 	}
 
 	private static void flat(Graphics2D g, Shape s, Color c)
@@ -309,26 +442,19 @@ public final class CreatureArt
 	/** Where the face sits after the body is drawn. */
 	private static final class Face { double x, y, s; Face(double x, double y, double s) { this.x = x; this.y = y; this.s = s; } }
 
-	public static BufferedImage render(Look l, int size, boolean baby)
+	public static BufferedImage render(Look l, int size, boolean baby) { return render(l, size, baby, false); }
+
+	public static BufferedImage render(Look l, int size, boolean baby, boolean blink)
 	{
-		BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
-		Graphics2D g = img.createGraphics();
+		double k = size / 128.0;
+		// 1. the creature itself, line art and shading
+		BufferedImage body = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g = body.createGraphics();
 		aa(g);
-		g.scale(size / 128.0, size / 128.0);
-		if (baby)
-		{
-			g.translate(64, 70);
-			g.scale(.82, .82);
-			g.translate(-64, -70);
-		}
-		if (l.has("aura") && !baby)
-		{
-			g.setPaint(new RadialGradientPaint(64, 66, 62, new float[]{0f, .6f, 1f}, new Color[]{alpha(l.accent, 120), alpha(l.accent, 50), alpha(l.accent, 0)}));
-			g.fill(E(64, 66, 124, 124));
-			g.setPaint(null);
-		}
-		// ground shadow
-		flat(g, E(64, 118, 76, 12), new Color(0, 0, 0, 55));
+		g.scale(k, k);
+		fit(g);
+		if (baby) babyScale(g);
+		blinkNow = blink;
 		Face f;
 		switch (l.body)
 		{
@@ -347,8 +473,137 @@ public final class CreatureArt
 		}
 		if (f != null) face(g, l, f, baby);
 		topExtras(g, l, f, baby);
+		blinkNow = false;
+		g.dispose();
+		// 2. one clean silhouette line around everything, like an inked sticker
+		Color ink = mix(line(l.main), new Color(0x140c22), .55);
+		body = outline(body, (float) (2.3 * k), ink);
+		// 3. compose over ground shadow and glows
+		BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+		g = img.createGraphics();
+		aa(g);
+		g.scale(k, k);
+		fit(g);
+		if (baby) babyScale(g);
+		if (l.has("aura") && !baby)
+		{
+			g.setPaint(new RadialGradientPaint(64, 66, 62, new float[]{0f, .55f, 1f}, new Color[]{alpha(l.accent, 110), alpha(l.accent, 45), alpha(l.accent, 0)}));
+			g.fill(E(64, 66, 124, 124));
+		}
+		if (l.has("glow"))
+		{
+			g.setPaint(new RadialGradientPaint(64, 66, 54, new float[]{0f, 1f}, new Color[]{alpha(light(l.main, .4), 120), alpha(l.main, 0)}));
+			g.fill(E(64, 66, 108, 108));
+		}
+		boolean hover = "wisp".equals(l.body) || "bird".equals(l.body);
+		g.setPaint(new RadialGradientPaint(64, 118, 40, new float[]{0f, .7f, 1f}, new Color[]{new Color(20, 10, 40, hover ? 60 : 90), new Color(20, 10, 40, hover ? 25 : 40), new Color(20, 10, 40, 0)}));
+		g.fill(new AffineTransform(1, 0, 0, .2, 0, 118 * .8).createTransformedShape(E(64, 118, 84, 84)));
+		g.setPaint(null);
+		g.setTransform(new AffineTransform());
+		g.drawImage(body, 0, 0, null);
 		g.dispose();
 		return img;
+	}
+
+	/** Leave a margin so flames, ears and the ink line are never cut off at the edges. */
+	private static void fit(Graphics2D g)
+	{
+		g.translate(64, 122);
+		g.scale(.9, .9);
+		g.translate(-64, -122);
+	}
+
+	private static void babyScale(Graphics2D g)
+	{
+		g.translate(64, 74);
+		g.scale(.84, .84);
+		g.translate(-64, -74);
+	}
+
+	/** Dilate the alpha mask by r pixels (antialiased) and put it behind the art in the ink colour. */
+	private static BufferedImage outline(BufferedImage src, float r, Color ink)
+	{
+		int w = src.getWidth(), h = src.getHeight();
+		int[] px = src.getRGB(0, 0, w, h, null, 0, w);
+		int[] al = new int[w * h];
+		for (int i = 0; i < px.length; i++) al[i] = px[i] >>> 24;
+		int R = (int) Math.ceil(r + 1);
+		java.util.List<int[]> offs = new java.util.ArrayList<>();
+		for (int dy = -R; dy <= R; dy++)
+			for (int dx = -R; dx <= R; dx++)
+			{
+				double wgt = Math.max(0, Math.min(1, r + .5 - Math.sqrt(dx * dx + dy * dy)));
+				if (wgt > 0) offs.add(new int[]{dx, dy, (int) (wgt * 256)});
+			}
+		int[] out = new int[w * h];
+		int ir = ink.getRGB() & 0xffffff;
+		for (int y = 0; y < h; y++)
+			for (int x = 0; x < w; x++)
+			{
+				int i = y * w + x;
+				if (al[i] == 255) { out[i] = px[i]; continue; }
+				int m = 0;
+				for (int[] o : offs)
+				{
+					int xx = x + o[0], yy = y + o[1];
+					if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+					int v = al[yy * w + xx] * o[2] >> 8;
+					if (v > m) { m = v; if (m >= 255) break; }
+				}
+				// source over ink
+				int sa = al[i];
+				if (m == 0) { out[i] = px[i]; continue; }
+				float fa = sa / 255f, fb = m / 255f * (1 - fa), oa = fa + fb;
+				int sr = px[i] >> 16 & 255, sg = px[i] >> 8 & 255, sb = px[i] & 255;
+				int kr = ir >> 16 & 255, kg = ir >> 8 & 255, kb = ir & 255;
+				int rr = (int) ((sr * fa + kr * fb) / oa), gg = (int) ((sg * fa + kg * fb) / oa), bb = (int) ((sb * fa + kb * fb) / oa);
+				out[i] = ((int) (oa * 255) << 24) | (rr << 16) | (gg << 8) | bb;
+			}
+		BufferedImage b = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+		b.setRGB(0, 0, w, h, out, 0, w);
+		return b;
+	}
+
+	// ---------------------------------------------------------------- small details
+
+	private static boolean furry(Look l)
+	{
+		String e = l.get("ears", "");
+		return e.matches("cat|fox|wolf|bear|round|bunny") || l.has("fluffy") || l.has("mane") || l.kv.containsKey("mane");
+	}
+
+	/** Fur tufts poking out from the lower sides of a head (drawn before the head). */
+	private static void cheeks(Graphics2D g, Look l, double cx, double cy, double w, double h)
+	{
+		for (int sd = -1; sd <= 1; sd += 2)
+		{
+			double bx = cx + sd * w * .44, by = cy + h * .1;
+			part(g, poly(bx - sd * 8, by - 7, bx + sd * 8, by - 1, bx + sd * 1, by + 3, bx + sd * 7, by + 9, bx - sd * 2, by + 10, bx + sd * 2, by + 15, bx - sd * 10, by + 13), l.main);
+		}
+	}
+
+	/** Toe lines on a foot whose bottom is at y. */
+	private static void toes(Graphics2D g, Look l, Color c, double x, double y, double w)
+	{
+		g.setColor(alpha(line(c), 200));
+		g.setStroke(new BasicStroke(1.3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+		for (int i = -1; i <= 1; i += 2) g.draw(new java.awt.geom.Line2D.Double(x + i * w * .17, y - 1, x + i * w * .15, y - 4.5));
+	}
+
+	/** Soft contact shadow where the head sits on the body. */
+	private static void headShadow(Graphics2D g, Look l, Shape body, double cx, double cy, double w, double h)
+	{
+		Area a = new Area(E(cx, cy, w, h));
+		a.intersect(new Area(body));
+		g.setColor(alpha(shade(shade(l.main)), 120));
+		g.fill(a);
+	}
+
+	/** A zig-zag fluff at the top of a chest patch. */
+	private static void chestTuft(Graphics2D g, Look l, Shape parent, double cx, double y, double w)
+	{
+		Path2D p = poly(cx - w / 2, y + 7, cx - w * .3, y, cx - w * .16, y + 5, cx, y - 3, cx + w * .16, y + 5, cx + w * .3, y, cx + w / 2, y + 7, cx + w / 2 - 3, y + 13, cx - w / 2 + 3, y + 13);
+		patch(g, parent, p, l.belly);
 	}
 
 	// ---------------------------------------------------------------- body plans
@@ -367,9 +622,12 @@ public final class CreatureArt
 		earsAndHorns(g, l, 64, 40, 74);
 		part(g, E(44, 108, 22, 14), l.main);
 		part(g, E(84, 108, 22, 14), l.main);
+		toes(g, l, l.main, 44, 115, 22);
+		toes(g, l, l.main, 84, 115, 22);
+		if (furry(l)) cheeks(g, l, 64, 66, 82, 60);
 		Shape body = E(64, 74, 86, 76);
 		part(g, body, l.main);
-		flat(g, E(64, 88, 52, 40), alpha(l.belly, 230));
+		patch(g, body, E(64, 90, 52, 40), l.belly);
 		bodyMarks(g, l, body, 64, 74, 86, 76);
 		if (l.has("claws")) { both(g, poly(30, 92, 22, 100, 34, 100), l.accent); }
 		return new Face(64, 66, 1);
@@ -386,7 +644,9 @@ public final class CreatureArt
 		p.curveTo(30, 118, 24, 112, 20, 108);
 		p.closePath();
 		part(g, p, l.main);
-		flat(g, E(50, 50, 20, 12), alpha(Color.WHITE, 120));
+		patch(g, p, E(64, 98, 70, 34), alpha(light(l.main, .25), 200));
+		flat(g, rot(E(44, 52, 20, 11), -30, 44, 52), alpha(Color.WHITE, 170));
+		flat(g, E(36, 64, 6, 6), alpha(Color.WHITE, 150));
 		bodyMarks(g, l, p, 64, 72, 88, 80);
 		return new Face(64, 70, 1);
 	}
@@ -396,15 +656,20 @@ public final class CreatureArt
 		backBits(g, l, 64, 84, 60);
 		part(g, E(50, 112, 20, 12), dark(l.main, .1));
 		part(g, E(78, 112, 20, 12), dark(l.main, .1));
+		toes(g, l, dark(l.main, .1), 50, 118, 20);
+		toes(g, l, dark(l.main, .1), 78, 118, 20);
 		Shape body = E(64, 90, 62, 50);
 		part(g, body, l.main);
-		flat(g, E(64, 94, 36, 32), alpha(l.belly, 230));
+		patch(g, body, E(64, 96, 36, 32), l.belly);
+		if (furry(l)) chestTuft(g, l, body, 64, 80, 30);
+		headShadow(g, l, body, 64, 74, 54, 18);
 		if (l.has("armor")) armorPlate(g, l, 64, 92, 44, 28);
 		both(g, E(34, 88, 16, 26), l.main);
 		if (l.has("claws")) both(g, poly(28, 100, 24, 108, 32, 106, 34, 110, 38, 102), l.belly);
 		if (l.has("staff")) staff(g, l, 100, 60);
 		if (l.has("bow")) bow(g, l, 100, 78);
 		earsAndHorns(g, l, 64, 24, 68);
+		if (furry(l)) cheeks(g, l, 64, 50, 70, 58);
 		Shape head = E(64, 50, 70, 58);
 		part(g, head, l.main);
 		bodyMarks(g, l, head, 64, 50, 70, 58);
@@ -418,10 +683,12 @@ public final class CreatureArt
 		backBits(g, l, 74, 80, 70);
 		Color leg = dark(l.main, .08);
 		for (double x : new double[]{50, 92}) part(g, new RoundRectangle2D.Double(x - 7, 92, 14, 24, 10, 10), leg);
+		for (double x : new double[]{50, 92}) toes(g, l, leg, x, 116, 14);
 		Shape body = E(76, 86, 74, 44);
 		part(g, body, l.main);
-		flat(g, E(76, 96, 50, 20), alpha(l.belly, 220));
-		for (double x : new double[]{60, 100}) part(g, new RoundRectangle2D.Double(x - 7, 96, 14, 22, 10, 10), l.main);
+		patch(g, body, E(76, 98, 50, 20), l.belly);
+		for (double x : new double[]{60, 100}) { part(g, new RoundRectangle2D.Double(x - 7, 96, 14, 22, 10, 10), l.main); toes(g, l, l.main, x, 118, 14); }
+		headShadow(g, l, body, 56, 78, 40, 34);
 		if (l.has("shell")) { part(g, new Arc2D.Double(46, 58, 62, 50, 0, 180, Arc2D.CHORD), l.accent); }
 		if (l.has("armor")) armorPlate(g, l, 78, 80, 40, 18);
 		if (l.has("spikes")) for (int i = 0; i < 4; i++) part(g, poly(62 + i * 11, 66, 67 + i * 11, 52, 72 + i * 11, 66), l.accent);
@@ -430,9 +697,10 @@ public final class CreatureArt
 		if (mane != null) mane(g, l, mane, 46, 54);
 		if (l.has("scarf") || l.kv.containsKey("scarf")) scarf(g, l, 46, 74);
 		earsAndHorns(g, l, 44, 30, 64);
+		if (furry(l) && mane == null) cheeks(g, l, 44, 54, 64, 56);
 		Shape head = E(44, 54, 64, 56);
 		part(g, head, l.main);
-		flat(g, E(44, 68, 36, 20), alpha(l.belly, 220));
+		patch(g, head, E(44, 70, 38, 22), l.belly);
 		bodyMarks(g, l, head, 44, 54, 64, 56);
 		if (l.has("skull")) flat(g, E(44, 56, 46, 32), alpha(l.belly, 200));
 		return new Face(44, 54, .92);
@@ -447,7 +715,12 @@ public final class CreatureArt
 		earsAndHorns(g, l, 64, 38, 70);
 		Shape body = E(64, 70, 76, 74);
 		part(g, body, l.main);
-		flat(g, E(64, 84, 46, 38), alpha(l.belly, 230));
+		patch(g, body, E(64, 86, 46, 38), l.belly);
+		g.setColor(alpha(shade(l.belly), 170));
+		g.setStroke(new BasicStroke(1.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+		for (int row = 0; row < 3; row++)
+			for (int i = -1; i <= 1; i++)
+				if (row < 2 || i == 0) g.draw(new Arc2D.Double(64 + i * 10 - 5 + (row % 2) * 5, 80 + row * 7, 10, 6, 200, 140, Arc2D.OPEN));
 		bodyMarks(g, l, body, 64, 70, 76, 74);
 		if (l.has("claws")) both(g, poly(44, 108, 40, 116, 48, 114), Color.DARK_GRAY);
 		return new Face(64, 62, .95);
@@ -486,7 +759,9 @@ public final class CreatureArt
 		earsAndHorns(g, l, 64, 28, 70);
 		Shape body = new RoundRectangle2D.Double(26, 34, 76, 72, 30, 30);
 		part(g, body, l.main);
-		flat(g, new RoundRectangle2D.Double(40, 70, 48, 28, 16, 16), alpha(l.belly, 200));
+		patch(g, body, new RoundRectangle2D.Double(40, 70, 48, 28, 16, 16), alpha(l.belly, 220));
+		for (double[] c : new double[][]{{38, 48, 9, 6}, {86, 60, 7, 5}, {44, 92, 6, 4}, {90, 92, 8, 5}})
+			patch(g, body, E(c[0], c[1], c[2], c[3]), alpha(shade(l.main), 200));
 		if (l.has("armor")) armorPlate(g, l, 64, 82, 46, 26);
 		bodyMarks(g, l, body, 64, 70, 76, 72);
 		if (l.has("bolts")) for (int[] p : new int[][]{{34, 44}, {94, 44}, {34, 96}, {94, 96}}) part(g, E(p[0], p[1], 6, 6), l.belly);
@@ -496,12 +771,6 @@ public final class CreatureArt
 
 	private static Face wisp(Graphics2D g, Look l)
 	{
-		if (l.has("glow"))
-		{
-			g.setPaint(new RadialGradientPaint(64, 64, 56, new float[]{0f, 1f}, new Color[]{alpha(l.belly, 140), alpha(l.belly, 0)}));
-			g.fill(E(64, 64, 112, 112));
-			g.setPaint(null);
-		}
 		earsAndHorns(g, l, 64, 32, 66);
 		Path2D p = new Path2D.Double();
 		p.moveTo(28, 62);
@@ -513,8 +782,9 @@ public final class CreatureArt
 		p.curveTo(40, 102, 34, 108, 24, 110);
 		p.curveTo(32, 96, 28, 84, 28, 62);
 		p.closePath();
-		part(g, p, alpha(l.main, 235));
-		flat(g, E(52, 44, 18, 10), alpha(Color.WHITE, 110));
+		part(g, p, l.main);
+		patch(g, p, E(64, 96, 70, 40), alpha(light(l.main, .3), 160));
+		flat(g, rot(E(46, 46, 18, 9), -35, 46, 46), alpha(Color.WHITE, 150));
 		if (l.has("hood")) { Area a = new Area(E(64, 56, 84, 70)); a.subtract(new Area(E(64, 62, 56, 46))); a.intersect(new Area(p)); part(g, a, dark(l.main, .3)); }
 		if (l.has("helmet")) helmet(g, l);
 		if (l.has("armor")) armorPlate(g, l, 64, 90, 40, 18);
@@ -670,6 +940,27 @@ public final class CreatureArt
 			}
 		}
 		both(g, s, c);
+		g.setColor(alpha(line(c), 150));
+		g.setStroke(new BasicStroke(1.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+		double[][] ribs = null;
+		if ("bat".equals(kind) || "dragon".equals(kind)) ribs = new double[][]{{x + 12, cy - 4, x - 25, cy - 8}, {x + 12, cy - 2, x - 12, cy + 3}, {x + 12, cy, x, cy + 11}};
+		else if (!"moth".equals(kind) && !"fairy".equals(kind)) ribs = new double[][]{{x + 6, cy - 2, x - 19, cy - 3}, {x + 6, cy + 2, x - 13, cy + 8}};
+		if (ribs != null)
+			for (double[] r : ribs)
+			{
+				Shape ln = new java.awt.geom.Line2D.Double(r[0], r[1], r[2], r[3]);
+				g.draw(ln);
+				g.draw(mirror(ln));
+			}
+		if ("fairy".equals(kind))
+		{
+			g.setColor(alpha(Color.WHITE, 170));
+			for (int sd = 0; sd < 2; sd++)
+			{
+				Shape v = new Arc2D.Double(x - 22, cy - 34, 30, 40, 200, 70, Arc2D.OPEN);
+				g.draw(sd == 0 ? v : mirror(v));
+			}
+		}
 		if ("moth".equals(kind)) { both(g, E(x - 6, cy - 18, 12, 12), l.belly); both(g, E(x - 6, cy - 18, 5, 5), l.eye); }
 		if ("aurora".equals(kind))
 		{
@@ -822,7 +1113,13 @@ public final class CreatureArt
 		double s = f.s * (baby ? 1.15 : 1);
 		String eyes = l.get("eyes", "bright");
 		double ex = 15 * s, ey = f.y - 2;
+		faceX = f.x;
 		if (baby) eyes = "glow".equals(eyes) || "hollow".equals(eyes) ? "bright" : eyes.equals("fierce") ? "bright" : eyes;
+		if (blinkNow && eyes.matches("glow|hollow|small|spiral"))
+		{
+			for (int i = -1; i <= 1; i += 2) closedEye(g, l, f.x + i * ex, ey, 14 * s);
+			eyes = "none";
+		}
 		switch (eyes)
 		{
 			case "one":
@@ -851,9 +1148,7 @@ public final class CreatureArt
 				for (int i = -1; i <= 1; i += 2) flat(g, E(f.x + i * ex, ey, 13 * s, 17 * s), dark(l.eye, .4));
 				break;
 			case "sleepy":
-				g.setColor(dark(l.eye, .2));
-				g.setStroke(new BasicStroke((float) (3 * s), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-				for (int i = -1; i <= 1; i += 2) g.draw(new Arc2D.Double(f.x + i * ex - 7 * s, ey - 4 * s, 14 * s, 10 * s, 180, 180, Arc2D.OPEN));
+				for (int i = -1; i <= 1; i += 2) closedEye(g, l, f.x + i * ex, ey, 14 * s);
 				break;
 			case "small":
 				for (int i = -1; i <= 1; i += 2) { flat(g, E(f.x + i * ex * .8, ey, 7 * s, 8 * s), dark(l.eye, .3)); flat(g, E(f.x + i * ex * .8 - 1, ey - 2, 2.5 * s, 2.5 * s), Color.WHITE); }
@@ -863,8 +1158,23 @@ public final class CreatureArt
 				g.setStroke(new BasicStroke(2f));
 				for (int i = -1; i <= 1; i += 2) for (int r = 3; r <= 12; r += 4) g.draw(E(f.x + i * ex, ey, r * s, r * s));
 				break;
+			case "none": break;
 			default:
 				for (int i = -1; i <= 1; i += 2) eye(g, l, f.x + i * ex, ey, 15 * s, 19 * s, "fierce".equals(eyes) ? i : 0);
+		}
+		boolean nose = !l.has("beak") && !l.kv.containsKey("snout") && !"snout".equals(l.get("mouth", "")) && l.body.matches("quad|round|tall|drake")
+			&& (furry(l) || "drake".equals(l.body) || l.kv.containsKey("ears")) && !l.has("skull");
+		if (nose)
+		{
+			double ny = ey + 9 * s;
+			Path2D n = new Path2D.Double();
+			n.moveTo(f.x - 3 * s, ny - 1.2 * s);
+			n.quadTo(f.x, ny - 2.4 * s, f.x + 3 * s, ny - 1.2 * s);
+			n.quadTo(f.x + 1.2 * s, ny + 2 * s, f.x, ny + 2.2 * s);
+			n.quadTo(f.x - 1.2 * s, ny + 2 * s, f.x - 3 * s, ny - 1.2 * s);
+			n.closePath();
+			flat(g, n, line(l.main));
+			flat(g, E(f.x - .9 * s, ny - .9 * s, 1.6 * s, 1 * s), alpha(Color.WHITE, 170));
 		}
 		if (l.has("monocle")) { g.setColor(new Color(0xffd23a)); g.setStroke(new BasicStroke(2f)); g.draw(E(f.x + ex, ey, 20 * s, 20 * s)); }
 		if (l.has("angry") && !baby)
@@ -875,7 +1185,16 @@ public final class CreatureArt
 		}
 		if (l.has("blush") || baby)
 		{
-			for (int i = -1; i <= 1; i += 2) flat(g, E(f.x + i * 25 * s, ey + 12 * s, 11 * s, 6 * s), new Color(255, 110, 140, 110));
+			for (int i = -1; i <= 1; i += 2)
+			{
+				double bx = f.x + i * 24 * s, by = ey + 12 * s;
+				g.setPaint(new RadialGradientPaint((float) bx, (float) by, (float) (7 * s), new float[]{0f, 1f}, new Color[]{new Color(255, 105, 140, 120), new Color(255, 105, 140, 0)}));
+				g.fill(E(bx, by, 15 * s, 9 * s));
+				g.setPaint(null);
+				g.setColor(new Color(225, 70, 110, 150));
+				g.setStroke(new BasicStroke((float) (.9 * s), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+				for (int k = -1; k <= 1; k++) g.draw(new java.awt.geom.Line2D.Double(bx + k * 2.6 * s + 1.2 * s, by - 1.6 * s, bx + k * 2.6 * s - 1.2 * s, by + 1.6 * s));
+			}
 		}
 		if (l.has("whiskers"))
 		{
@@ -907,31 +1226,66 @@ public final class CreatureArt
 
 	private static void eye(Graphics2D g, Look l, double x, double y, double w, double h, boolean unused) { eye(g, l, x, y, w, h, 0); }
 
-	/** A big anime eye; side != 0 adds an angled brow for fierce creatures. */
+	private static final Color LASH = new Color(0x24142e);
+
+	/** A closed, gently curved eye (blinks and sleepy creatures). */
+	private static void closedEye(Graphics2D g, Look l, double x, double y, double w)
+	{
+		g.setColor(LASH);
+		g.setStroke(new BasicStroke((float) Math.max(1.6, w * .16), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+		g.draw(new Arc2D.Double(x - w / 2, y - w * .32, w, w * .62, 195, 150, Arc2D.OPEN));
+		int o = x < faceX ? -1 : 1;
+		double px = x + o * w * .48, py = y + w * .02;
+		g.setStroke(new BasicStroke((float) Math.max(1.1, w * .1), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+		g.draw(new java.awt.geom.Line2D.Double(px, py, px + o * w * .18, py - w * .14));
+	}
+
+	/** A big anime eye: shaded white, two-tone iris, reflections and a thick upper lash with a flick. */
 	private static void eye(Graphics2D g, Look l, double x, double y, double w, double h, int side)
 	{
+		if (blinkNow) { closedEye(g, l, x, y + h * .12, w * 1.05); return; }
 		Shape white = E(x, y, w, h);
-		flat(g, white, Color.WHITE);
-		g.setPaint(new GradientPaint(0, (float) (y - h / 2), light(l.eye, .15), 0, (float) (y + h / 2), dark(l.eye, .35)));
-		g.fill(E(x, y + h * .06, w * .78, h * .82));
+		flat(g, white, new Color(0xfdfcff));
+		Area lid = new Area(white);
+		lid.subtract(new Area(E(x, y + h * .2, w * 1.2, h)));
+		flat(g, lid, new Color(0xcfc8e6));
+		Area iris = new Area(E(x, y + h * .07, w * .8, h * .84));
+		iris.intersect(new Area(white));
+		g.setPaint(new GradientPaint(0, (float) (y - h / 2), dark(l.eye, .5), 0, (float) (y + h / 2), light(l.eye, .2)));
+		g.fill(iris);
 		g.setPaint(null);
-		flat(g, E(x, y + h * .1, w * .38, h * .42), dark(l.eye, .75));
-		flat(g, E(x - w * .18, y - h * .16, w * .32, h * .28), Color.WHITE);
-		flat(g, E(x + w * .2, y + h * .2, w * .14, h * .12), alpha(Color.WHITE, 220));
-		g.setColor(new Color(0x2a1a1a));
-		g.setStroke(new BasicStroke(1.8f));
-		g.draw(white);
+		Area low = new Area(E(x, y + h * .36, w * .62, h * .34));
+		low.intersect(iris);
+		flat(g, low, alpha(light(l.eye, .55), 190));
+		flat(g, E(x, y + h * .1, w * .36, h * .42), dark(l.eye, .82));
+		g.setColor(alpha(dark(l.eye, .65), 230));
+		g.setStroke(new BasicStroke((float) Math.max(.8, w * .06)));
+		g.draw(iris);
+		flat(g, rot(E(x - w * .15, y - h * .13, w * .36, h * .27), -20, x - w * .15, y - h * .13), Color.WHITE);
+		flat(g, E(x + w * .19, y + h * .23, w * .14, h * .11), alpha(Color.WHITE, 230));
+		flat(g, E(x - w * .2, y + h * .2, w * .07, h * .06), alpha(Color.WHITE, 160));
+		g.setColor(alpha(LASH, 110));
+		g.setStroke(new BasicStroke((float) Math.max(.7, w * .05)));
+		g.draw(new Arc2D.Double(x - w / 2, y - h / 2, w, h, 215, 110, Arc2D.OPEN));
+		// upper lash
+		g.setColor(LASH);
+		g.setStroke(new BasicStroke((float) Math.max(1.4, w * .17), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+		g.draw(new Arc2D.Double(x - w / 2, y - h / 2, w, h, 18, 144, Arc2D.OPEN));
+		int o = x < faceX ? -1 : 1;
+		double ang = Math.toRadians(o > 0 ? 18 : 162);
+		double px = x + Math.cos(ang) * w / 2, py = y - Math.sin(ang) * h / 2;
+		flat(g, poly(px - o * w * .08, py - h * .1, px + o * w * .3, py - h * .2, px + o * w * .02, py + h * .14), LASH);
 		if (side != 0)
 		{
-			Path2D lid = new Path2D.Double();
+			Path2D brow = new Path2D.Double();
 			double t = y - h / 2 - 2;
-			lid.moveTo(x - w * .7, t - (side < 0 ? 6 : -2));
-			lid.lineTo(x + w * .7, t - (side < 0 ? -2 : 6));
-			lid.lineTo(x + w * .7, t - 10);
-			lid.lineTo(x - w * .7, t - 10);
-			lid.closePath();
+			brow.moveTo(x - w * .7, t - (side < 0 ? 6 : -2));
+			brow.lineTo(x + w * .7, t - (side < 0 ? -2 : 6));
+			brow.lineTo(x + w * .7, t - 10);
+			brow.lineTo(x - w * .7, t - 10);
+			brow.closePath();
 			Area a = new Area(E(x, y, w + 2, h + 2));
-			a.intersect(new Area(AffineTransform.getTranslateInstance(0, h * .32).createTransformedShape(lid)));
+			a.intersect(new Area(AffineTransform.getTranslateInstance(0, h * .32).createTransformedShape(brow)));
 			flat(g, a, line(l.main));
 		}
 	}
@@ -951,8 +1305,15 @@ public final class CreatureArt
 				break;
 			case "fang":
 				g.draw(new Arc2D.Double(x - 8 * s, y - 6 * s, 16 * s, 10 * s, 200, 140, Arc2D.OPEN));
-				flat(g, poly(x - 5 * s, y + 2 * s, x - 2 * s, y + 2 * s, x - 3.5 * s, y + 7 * s), Color.WHITE);
-				flat(g, poly(x + 2 * s, y + 2 * s, x + 5 * s, y + 2 * s, x + 3.5 * s, y + 7 * s), Color.WHITE);
+				for (int i = -1; i <= 1; i += 2)
+				{
+					Shape fang = poly(x + i * 2 * s, y + 1.5 * s, x + i * 5 * s, y + 1.5 * s, x + i * 3.5 * s, y + 6.5 * s);
+					flat(g, fang, Color.WHITE);
+					g.setColor(new Color(0x3a1a1a));
+					g.setStroke(new BasicStroke((float) (.8 * s), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+					g.draw(fang);
+				}
+				g.setStroke(new BasicStroke((float) (2.2 * s), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 				break;
 			case "big":
 			{
@@ -1097,8 +1458,30 @@ public final class CreatureArt
 
 	private static void armorPlate(Graphics2D g, Look l, double cx, double cy, double w, double h)
 	{
-		part(g, new RoundRectangle2D.Double(cx - w / 2, cy - h / 2, w, h, 12, 12), new Color(0xa8b0bc));
-		flat(g, E(cx, cy, 8, 8), l.accent);
+		Path2D p = new Path2D.Double();
+		double t = cy - h / 2, b = cy + h / 2;
+		p.moveTo(cx - w / 2, t + 3);
+		p.quadTo(cx, t - 3, cx + w / 2, t + 3);
+		p.lineTo(cx + w / 2 - 2, cy + h * .1);
+		p.quadTo(cx + w * .38, b, cx, b + 2);
+		p.quadTo(cx - w * .38, b, cx - w / 2 + 2, cy + h * .1);
+		p.closePath();
+		Color metal = new Color(0x9ea8bc);
+		part(g, p, metal);
+		// trim along the neckline in the creature's accent colour
+		Area trim = new Area(p);
+		trim.subtract(new Area(AffineTransform.getTranslateInstance(0, 4).createTransformedShape(p)));
+		g.setColor(l.accent);
+		g.fill(trim);
+		// centre ridge, sheen and rivets
+		g.setColor(alpha(line(metal), 170));
+		g.setStroke(new BasicStroke(1.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+		g.draw(new java.awt.geom.Line2D.Double(cx, t + 4, cx, b - 1));
+		Area sheen = new Area(rot(new java.awt.geom.Rectangle2D.Double(cx - w * .3, t - 4, 4, h + 8), 22, cx - w * .2, cy));
+		sheen.intersect(new Area(p));
+		g.setColor(alpha(Color.WHITE, 140));
+		g.fill(sheen);
+		for (int i = -1; i <= 1; i += 2) { flat(g, E(cx + i * w * .36, t + 6, 3.2, 3.2), line(metal)); flat(g, E(cx + i * w * .36 - .5, t + 5.5, 1.2, 1.2), Color.WHITE); }
 	}
 
 	private static void ribs(Graphics2D g, Look l, double cx, double cy)
