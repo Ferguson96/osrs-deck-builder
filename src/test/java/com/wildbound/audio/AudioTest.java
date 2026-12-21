@@ -4,6 +4,10 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Properties;
 import org.junit.Test;
 
 public class AudioTest
@@ -64,5 +68,35 @@ public class AudioTest
 			for (int k = 0; k < 20; k++) { Audio.mixChunk(out); music = Math.max(music, rms(out)); }
 		}
 		assertTrue("music did not start", music > 300);
+	}
+
+	@Test
+	public void volumesSaveAndOldSettingsMigrate() throws Exception
+	{
+		Path dir = Files.createTempDirectory("wb-audio");
+		Path f = dir.resolve("audio.properties");
+		// the earlier on/off switches
+		Files.write(f, "music=false\nsfx=true\n".getBytes(StandardCharsets.UTF_8));
+		Audio.useSettings(f);
+		assertEquals(0, Audio.musicVolume());
+		assertEquals(Audio.DEFAULT_SFX, Audio.sfxVolume());
+		assertFalse(Audio.musicOn());
+
+		Audio.setVolume("music", 40, true);
+		Audio.setVolume("master", 150, true);
+		assertTrue(Audio.musicOn());
+		assertEquals(100, Audio.masterVolume());
+		Properties p = new Properties();
+		try (java.io.InputStream in = Files.newInputStream(f)) { p.load(in); }
+		assertEquals("40", p.getProperty("musicVolume"));
+		assertEquals("100", p.getProperty("master"));
+
+		Audio.setVolume("master", 0, true);
+		assertFalse(Audio.sfxOn());
+		Audio.resetVolumes();
+		Audio.useSettings(f);
+		assertEquals(Audio.DEFAULT_MUSIC, Audio.musicVolume());
+		assertEquals(Audio.DEFAULT_MASTER, Audio.masterVolume());
+		Audio.useSettings(null);
 	}
 }

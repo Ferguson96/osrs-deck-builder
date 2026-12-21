@@ -229,24 +229,14 @@ public class GameView extends JPanel implements Engine.Listener
 			case "combat": track = g.cb != null && "boss".equals(g.cb.kind) ? "boss" + act : "battle" + act; break;
 			case "shop": case "rest": track = "camp"; break;
 			case "over": track = null; break;
+			case "how": case "clog": case "ca": case "settings": track = g.run == null ? "title" : "keep"; break;
 			default: track = "title";
 		}
-		Audio.music(track);
+		if (!"keep".equals(track)) Audio.music(track);
 		// get the next likely tracks ready so switching is instant
 		if ("map".equals(s)) { Audio.prepare("battle" + act); Audio.prepare("camp"); }
 		else if ("title".equals(s) || "class".equals(s)) Audio.prepare("map1");
 		else if ("combat".equals(s)) Audio.prepare("map" + act);
-	}
-
-	/** Sound and music on/off switches (only shown when a sound device is available). */
-	private void soundRow()
-	{
-		if (!Audio.available()) return;
-		JButton sfx = btn("Sound: " + (Audio.sfxOn() ? "On" : "Off"), () -> Audio.setSfxOn(!Audio.sfxOn()));
-		JButton mus = btn("Music: " + (Audio.musicOn() ? "On" : "Off"), () -> Audio.setMusicOn(!Audio.musicOn()));
-		sfx.setFont(Theme.small);
-		mus.setFont(Theme.small);
-		full(flowOf(sfx, mus));
 	}
 
 	private String screen() { return uiScreen != null ? uiScreen : g.screen; }
@@ -276,6 +266,7 @@ public class GameView extends JPanel implements Engine.Listener
 				case "title": title(); break;
 				case "class": classScreen(); break;
 				case "how": how(); break;
+				case "settings": settings(); break;
 				case "clog": clog(); break;
 				case "ca": ca(); break;
 				case "map": topBar(); map(); break;
@@ -578,8 +569,8 @@ public class GameView extends JPanel implements Engine.Listener
 		full(option(a.emoji("📖"), "Field Journal", null, true, () -> { uiScreen = "clog"; clogSlot = null; }));
 		full(option(a.emoji("🏆"), "Tamer Trials", Progress.points(m) + "/" + Progress.maxPoints() + " points", true, () -> uiScreen = "ca"));
 		full(option(a.emoji("❓"), "How to play", null, true, () -> uiScreen = "how"));
+		full(option(Icons.get("gear"), "Settings", "Music and sound effect volume.", true, () -> uiScreen = "settings"));
 		full(flowOf(btn("Export save", () -> modal = "export"), btn("Import save", () -> { modal = "import"; importMeta = null; importErr = null; importText = ""; })));
-		soundRow();
 		gap(6);
 		long got = Defs.PETS.keySet().stream().filter(b -> m.pet(b) > 0).count();
 		add(para("Hatchlings: " + got + "/" + Defs.PETS.size(), Theme.TEXT, Theme.small));
@@ -662,6 +653,79 @@ public class GameView extends JPanel implements Engine.Listener
 		row.add(go);
 		full(row);
 	}
+
+	// ===================== settings =====================
+	private void settings()
+	{
+		add(h("Settings"));
+		if (!Audio.available()) add(para("No sound device was found, so the game is silent right now. Your settings are still saved for next time.", Theme.DIM, Theme.small));
+		add(para("Sound", Theme.TEXT, Theme.bold));
+		volumeRow("master", "Master volume", "Everything at once.", Audio.masterVolume());
+		volumeRow("music", "Music", "Region, battle and camp themes.", Audio.musicVolume());
+		volumeRow("sfx", "Sound effects", "Cards, hits, coins and jingles.", Audio.sfxVolume());
+		add(para("Tip: click a slider and use the arrow keys for fine control (hold Shift for steps of 1).", Theme.DIM, Theme.tiny));
+		gap(4);
+		full(flowOf(btn("Reset to defaults", Audio::resetVolumes), btn("Back", () -> uiScreen = null)));
+	}
+
+	/** One labelled volume slider on a rounded card. The value label updates live while dragging. */
+	private void volumeRow(String which, String title, String desc, int value)
+	{
+		int w = Math.min(W() - 6, 460);
+		JPanel card = new JPanel(new BorderLayout(8, 0))
+		{
+			@Override
+			protected void paintComponent(Graphics gr)
+			{
+				Graphics2D g2 = (Graphics2D) gr.create();
+				Tiles.aa(g2);
+				g2.setColor(Theme.EDGE);
+				g2.fillRoundRect(0, 0, getWidth(), getHeight(), 14, 14);
+				g2.setColor(Theme.PANEL);
+				g2.fillRoundRect(1, 1, getWidth() - 2, getHeight() - 2, 13, 13);
+				g2.dispose();
+			}
+		};
+		card.setOpaque(false);
+		card.setBorder(BorderFactory.createEmptyBorder(8, 10, 6, 12));
+		JLabel ic = new JLabel(icon(Icons.get(which), 30));
+		ic.setVerticalAlignment(SwingConstants.TOP);
+		card.add(ic, BorderLayout.WEST);
+		JPanel body = new JPanel(new BorderLayout(0, 2));
+		body.setOpaque(false);
+		JPanel top = new JPanel(new BorderLayout());
+		top.setOpaque(false);
+		JLabel name = new JLabel(title);
+		name.setForeground(Theme.TEXT);
+		name.setFont(Theme.bold);
+		JLabel sub = new JLabel(desc);
+		sub.setForeground(Theme.DIM);
+		sub.setFont(Theme.small);
+		top.add(sub, BorderLayout.SOUTH);
+		JLabel pct = new JLabel(pctText(value));
+		pct.setForeground(value == 0 ? Theme.DIM : Theme.YELLOW);
+		pct.setFont(Theme.bold);
+		top.add(name, BorderLayout.CENTER);
+		top.add(pct, BorderLayout.EAST);
+		body.add(top, BorderLayout.NORTH);
+		Tiles.Slider sl = new Tiles.Slider(value, w - 70, (v, adjusting) ->
+		{
+			Audio.setVolume(which, v, !adjusting);
+			pct.setText(pctText(v));
+			pct.setForeground(v == 0 ? Theme.DIM : Theme.YELLOW);
+			if (!adjusting && !"music".equals(which)) Audio.play("coin");
+		});
+		body.add(sl, BorderLayout.CENTER);
+		card.add(body, BorderLayout.CENTER);
+		Dimension d = new Dimension(w, card.getPreferredSize().height);
+		card.setPreferredSize(d);
+		card.setMaximumSize(d);
+		card.setAlignmentX(Component.LEFT_ALIGNMENT);
+		add(card);
+		gap(6);
+	}
+
+	private static String pctText(int v) { return v == 0 ? "Off" : v + "%"; }
 
 	private void how()
 	{
@@ -1048,7 +1112,7 @@ public class GameView extends JPanel implements Engine.Listener
 			full(option(a.emoji("📖"), "Field Journal", null, true, () -> { modal = null; uiScreen = "clog"; }));
 			full(option(a.emoji("🏆"), "Tamer Trials", null, true, () -> { modal = null; uiScreen = "ca"; }));
 			full(option(a.emoji("❓"), "How to play", null, true, () -> { modal = null; uiScreen = "how"; }));
-			soundRow();
+			full(option(Icons.get("gear"), "Settings", "Music and sound effect volume.", true, () -> { modal = null; uiScreen = "settings"; }));
 			full(option(null, "Export save", "Back up your progress as a code.", true, () -> modal = "export"));
 			full(option(null, "Save & quit to title", null, true, () -> { modal = null; g.quitToTitle(); }));
 			full(option(null, "Abandon run", "Ends this run. Progress on the run is lost.", true, () -> modal = "abandon"));
