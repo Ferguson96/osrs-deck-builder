@@ -222,6 +222,9 @@ public final class CreatureArt
 
 	public static boolean has(String id) { return LOOKS.containsKey(id); }
 
+	/** Every creature id with hand-made art (used to export sprites for the web version). */
+	public static java.util.Set<String> ids() { return new java.util.TreeSet<>(LOOKS.keySet()); }
+
 	public static synchronized BufferedImage get(String id) { return get(id, false); }
 
 	/** Base resolution of the cached master sprites (the drawing space is 128 units). */

@@ -23,7 +23,43 @@ A creature-taming roguelike deckbuilder. Pick a partner creature, journey across
 
 ![Creatures](docs/creatures.png)
 
-## Running
+## Play on your phone or in a browser
+
+Wildbound also runs in any modern browser, with the same rules, art, music and sound as the desktop app:
+
+**https://ferguson96.github.io/osrs-deck-builder/**
+
+<img src="docs/web-iphone.png" alt="A battle on an iPhone" width="300">
+
+- **iPhone or iPad:** open the link in Safari, tap **Share**, then **Add to Home Screen**. Wildbound then opens full-screen from its own icon like an app, and works offline once it has loaded.
+- **Android:** open the link in Chrome and choose **Install app** (or **Add to Home screen**) from the menu.
+- **Computer:** just open the link.
+
+Sound starts after your first tap (browsers require that). Your progress is saved in the browser on that device. To move it between devices, or between the web and desktop versions, use **Export save** on one and **Import save** on the other: the codes work in both.
+
+### How the web version is built
+
+The web version lives in `web/`. Its rules are a JavaScript translation of the desktop game's Java rules (`web/tools/port_game.py`), checked by playing the same seeded games in both and comparing every step (`web/test/parity.sh`). The creature sprites, icons, music and sound effects are rendered by the desktop code at build time (`./gradlew webAssets webAudio`), so both versions look and sound the same. `python3 web/tools/build_site.py` then assembles the site in `build/site` (it needs `ffmpeg`), which you can try locally with `python3 -m http.server -d build/site`. GitHub Actions (`.github/workflows/pages.yml`) builds it on every push to `main` and publishes it to the `gh-pages` branch, which GitHub Pages serves (Settings > Pages > Deploy from a branch > `gh-pages`).
+
+## Download and play
+
+Wildbound installs like any other desktop app, with Java built in, so there is nothing else to install. Get the file for your computer from the [latest release](../../releases/latest):
+
+| Computer | Download | How to start |
+|---|---|---|
+| Windows | `Wildbound-x.y.z.msi` (installer) or `Wildbound-x.y.z-windows.zip` (no install) | Run the installer, then open **Wildbound** from the Start menu or the desktop shortcut. With the zip, unzip it and double-click `Wildbound.exe`. |
+| macOS (Apple silicon) | `Wildbound-x.y.z.dmg` | Open the .dmg and drag **Wildbound** into Applications. The first time, right-click the app and choose **Open**, because the app isn't signed with an Apple developer certificate. |
+| Linux | `wildbound_x.y.z_amd64.deb` or `Wildbound-x.y.z-linux.tar.gz` | `sudo apt install ./wildbound_*.deb`, then find **Wildbound** in your app menu. With the tarball, extract it and run `Wildbound/bin/Wildbound`. |
+
+Windows may show a "Windows protected your PC" message the first time because the app isn't code-signed: click **More info**, then **Run anyway**.
+
+New builds are made automatically by GitHub Actions (`.github/workflows/apps.yml`): every push to `main` builds all three, and pushing a version tag (for example `git tag v2.0.0 && git push origin v2.0.0`) publishes them as a release.
+
+### Building the app yourself
+
+`./gradlew appImage` builds a double-clickable app for the computer you're on in `build/dist`, `./gradlew installer` builds its installer (.msi, .dmg or .deb) and `./gradlew portable` zips the app folder. These need JDK 17 or newer (the Windows installer also needs the [WiX Toolset](https://wixtoolset.org/), and the Linux .deb needs `fakeroot`).
+
+## Running from source
 
 Requires Java 11 or newer.
 
