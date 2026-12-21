@@ -16,7 +16,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /** Small interface icons drawn in code in the same sticker style as the creatures (fill, highlight, ink outline). */
-final class Icons
+public final class Icons
 {
 	private Icons() { }
 
@@ -24,7 +24,7 @@ final class Icons
 	private static final Color INK = new Color(0x1a1530);
 
 	/** "gear", "master" (speaker), "music" (note) or "sfx" (sparkle). Drawn on a 64px canvas. */
-	static synchronized BufferedImage get(String name)
+	public static synchronized BufferedImage get(String name)
 	{
 		return cache.computeIfAbsent(name, Icons::draw);
 	}

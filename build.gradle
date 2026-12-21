@@ -66,6 +66,24 @@ tasks.register('appIcons', JavaExec) {
 	outputs.dir iconDir
 }
 
+tasks.register('webAssets', JavaExec) {
+	description = 'Renders creature sprites and icons for the web version to build/web-assets.'
+	classpath = sourceSets.packaging.runtimeClasspath
+	mainClass = 'com.wildbound.packaging.WebExport'
+	args layout.buildDirectory.dir('web-assets').get().asFile.absolutePath
+	jvmArgs '-Djava.awt.headless=true'
+	outputs.dir layout.buildDirectory.dir('web-assets')
+}
+
+tasks.register('webAudio', JavaExec) {
+	description = 'Renders the music and sound effects for the web version to build/web-audio (WAV).'
+	classpath = sourceSets.packaging.runtimeClasspath
+	mainClass = 'com.wildbound.audio.AudioExport'
+	args layout.buildDirectory.dir('web-audio').get().asFile.absolutePath
+	jvmArgs '-Djava.awt.headless=true'
+	outputs.dir layout.buildDirectory.dir('web-audio')
+}
+
 def stageInput = tasks.register('stageAppInput', Sync) {
 	from tasks.named('jar')
 	into layout.buildDirectory.dir('jpackage-input')

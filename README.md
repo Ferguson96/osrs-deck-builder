@@ -23,6 +23,24 @@ A creature-taming roguelike deckbuilder. Pick a partner creature, journey across
 
 ![Creatures](docs/creatures.png)
 
+## Play on your phone or in a browser
+
+Wildbound also runs in any modern browser, with the same rules, art, music and sound as the desktop app:
+
+**https://ferguson96.github.io/osrs-deck-builder/**
+
+<img src="docs/web-iphone.png" alt="A battle on an iPhone" width="300">
+
+- **iPhone or iPad:** open the link in Safari, tap **Share**, then **Add to Home Screen**. Wildbound then opens full-screen from its own icon like an app, and works offline once it has loaded.
+- **Android:** open the link in Chrome and choose **Install app** (or **Add to Home screen**) from the menu.
+- **Computer:** just open the link.
+
+Sound starts after your first tap (browsers require that). Your progress is saved in the browser on that device. To move it between devices, or between the web and desktop versions, use **Export save** on one and **Import save** on the other: the codes work in both.
+
+### How the web version is built
+
+The web version lives in `web/`. Its rules are a JavaScript translation of the desktop game's Java rules (`web/tools/port_game.py`), checked by playing the same seeded games in both and comparing every step (`web/test/parity.sh`). The creature sprites, icons, music and sound effects are rendered by the desktop code at build time (`./gradlew webAssets webAudio`), so both versions look and sound the same. `python3 web/tools/build_site.py` then assembles the site in `build/site` (it needs `ffmpeg`), which you can try locally with `python3 -m http.server -d build/site`. GitHub Actions (`.github/workflows/pages.yml`) builds it on every push to `main` and publishes it to the `gh-pages` branch, which GitHub Pages serves (Settings > Pages > Deploy from a branch > `gh-pages`).
+
 ## Download and play
 
 Wildbound installs like any other desktop app, with Java built in, so there is nothing else to install. Get the file for your computer from the [latest release](../../releases/latest):
