@@ -1,40 +1,43 @@
-# OSRS Deck Builder
+# Wildbound
 
-An OSRS-inspired roguelike deckbuilder (in the style of Slay the Spire) that lives in the RuneLite sidebar. It is built for low-attention skilling: everything is turn-based, nothing is timed, and your run saves automatically on the map.
+A creature-taming roguelike deckbuilder. Pick a partner creature, journey across five wild regions, battle wild creatures with a deck of moves, and calm the legendary waiting at the end of each map. Everything is turn-based and nothing is timed, and your journey saves automatically whenever you are on the map.
 
-![Combat in the sidebar](docs/sidebar-combat.png) ![Map](docs/sidebar-map.png)
+![Title screen](docs/title.png)
+
+![Battle against an alpha](docs/combat.png) ![Region map](docs/map.png)
 
 ## Features
 
-- **3 classes**: Warrior (melee), Ranger (ranged) and Mage (magic, with Runes), each with its own cards that follow OSRS gear progression (bronze to dragon, godswords, Barrows, raids weapons).
-- **5 acts**: Misthalin, the Wilderness, the God Wars Dungeon, Mor Ul Rek and Varlamore, with elites such as Obor, the God Wars generals, Jad and Zulrah, and bosses including Elvarg, the Wilderness bosses, Nex, TzKal-Zuk and Sol Heredit.
-- **OSRS mechanics**: protection prayers, special attack energy, the combat triangle, poison and venom, and boss mechanics like Vet'ion's rebirth and Zulrah's phases.
-- **Wilderness levels 0 to 5** per class, each adding a challenge and an extra floor per act.
-- **Boss pets** (cosmetic followers) at 1/3000 to 1/350 depending on Wilderness level.
-- **Permanent mega rares** (Scythe of Vitur, Twisted Bow, Tumeken's Shadow) from Sol Heredit at the same odds.
-- **Collection log** and **combat achievements** (Easy to Grandmaster).
-- Cards use real in-game item icons (toggle in the plugin config).
+- **3 partners**, each with its own move pool:
+  - **Emberfang**, a fire wolf (Brawler): Strike moves, armor and big hits.
+  - **Zephyx**, a wind fox (Skirmisher): Shot moves, Blight (poison) and quick tricks.
+  - **Lumoth**, a spirit moth (Mystic): Aether spells powered by **Motes**.
+- **5 regions**: Sunmeadow Isle, Thornwood Wilds, Frostpeak Range, Cinder Caldera and Starfall Spire, with over 110 wild creatures, alphas and rival tamers, and legendaries such as Pyrewyrm, the Silk Queen, Aurorax, Magmaroth and Solaris.
+- **Battle systems**: Strike/Shot/Aether **wards** that cost **Bond**, a **Surge** meter for big moves, style weaknesses, Blight and Toxin, and legendary mechanics like Gravemaw's rebirth, Ophira's shifting forms and Aurorax's aurora phases.
+- **Feral Ranks 0 to 5** per partner, each adding a challenge and an extra floor per region.
+- **Hatchlings**: rare cosmetic baby versions of each legendary (1/3000 to 1/350 depending on Feral Rank).
+- **Legendary moves** (Cataclysm, Skypiercer, Eclipse): permanent rare drops from Solaris.
+- **Field Journal** (collection log) and **Tamer Trials** (achievements from Novice to Legend).
+- Every creature is drawn in code as a chibi sprite; no external art assets.
 
-## Playing
+![Creatures](docs/creatures.png)
 
-Open the OSRS Deck Builder icon in the RuneLite sidebar. Use **Pop out** on the title screen or in the in-game menu to play in a larger window; close that window to dock it back.
+## Running
 
-## Building and running locally
-
-Requires JDK 11 or newer.
+Requires Java 11 or newer.
 
 ```
-./gradlew build          # compile and run the tests
-./gradlew shadowJar      # build a runnable jar that starts RuneLite with the plugin
-java -ea -jar build/libs/osrs-deck-builder-1.0.0-all.jar
+./gradlew run            # play from source
+./gradlew build          # compile, run the tests and build the jar
+java -jar build/libs/wildbound-2.0.0.jar
 ```
 
-Or open the project in IntelliJ and run `DeckBuilderPluginTest` (in `src/test`) with the VM option `-ea`.
+`./gradlew botSim --args="30 7"` plays 30 bot runs per partner with seed 7 and prints win rates, which is handy for balance checks.
 
-## Save data
+## Saves
 
-Progress is stored in your RuneLite config under the `osrsdeckbuilder` group (`save_meta` for account-wide progress, `save_run` for the run in progress).
+Progress is stored as JSON in `~/.wildbound` (`save_meta.json` for account-wide progress, `save_run.json` for the journey in progress). Set the `WILDBOUND_SAVE_DIR` environment variable or the `wildbound.saveDir` system property to use another folder. **Export save** on the title screen gives you a backup code (starts with `WB1:`) that **Import save** restores.
 
 ## Credits
 
-Monster, hero and card drawings are original art made for this project. Item icons shown in-game come from the RuneLite client. Icon images use Noto Color Emoji (Apache License 2.0). Old School RuneScape is a trademark of Jagex Ltd; this project is not affiliated with Jagex.
+Creature art is drawn procedurally by `CreatureArt`. Card, charm and supply icons use Noto Color Emoji (Apache License 2.0).
