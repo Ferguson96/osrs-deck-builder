@@ -1,58 +1,40 @@
 plugins {
 	id 'java'
+	id 'application'
 }
 
 repositories {
-	mavenLocal()
-	maven {
-		url = 'https://repo.runelite.net'
-	}
 	mavenCentral()
 }
 
-def runeLiteVersion = 'latest.release'
-
 dependencies {
-	compileOnly group: 'net.runelite', name: 'client', version: runeLiteVersion
-
-	compileOnly 'org.projectlombok:lombok:1.18.30'
-	annotationProcessor 'org.projectlombok:lombok:1.18.30'
-
-	testImplementation 'junit:junit:4.12'
-	testImplementation group: 'net.runelite', name: 'client', version: runeLiteVersion
-	testImplementation group: 'net.runelite', name: 'jshell', version: runeLiteVersion
+	implementation 'com.google.code.gson:gson:2.11.0'
+	testImplementation 'junit:junit:4.13.2'
 }
 
-group = 'com.osrsdeckbuilder'
-version = '1.0.0'
+group = 'com.wildbound'
+version = '2.0.0'
+
+application {
+	mainClass = 'com.wildbound.Main'
+}
 
 tasks.withType(JavaCompile).configureEach {
 	options.encoding = 'UTF-8'
 	options.release.set(11)
 }
 
-tasks.register('shadowJar', Jar) {
-	dependsOn configurations.testRuntimeClasspath
-	manifest {
-		attributes('Main-Class': 'com.osrsdeckbuilder.DeckBuilderPluginTest', 'Multi-Release': true)
-	}
-
+// The jar is self-contained (Gson bundled), so it runs with: java -jar build/libs/wildbound-2.0.0.jar
+tasks.named('jar', Jar) {
+	dependsOn configurations.runtimeClasspath
+	manifest { attributes('Main-Class': 'com.wildbound.Main') }
 	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-	from sourceSets.main.output
-	from sourceSets.test.output
-	from {
-		configurations.testRuntimeClasspath.collect { file ->
-			file.isDirectory() ? file : zipTree(file)
-		}
-	}
+	from { configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) } }
+	exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', '**/module-info.class'
+}
 
-	exclude 'META-INF/INDEX.LIST'
-	exclude 'META-INF/*.SF'
-	exclude 'META-INF/*.DSA'
-	exclude 'META-INF/*.RSA'
-	exclude '**/module-info.class'
-
-	group = BasePlugin.BUILD_GROUP
-	archiveClassifier.set('shadow')
-	archiveFileName.set("${rootProject.name}-${project.version}-all.jar")
+tasks.register('botSim', JavaExec) {
+	description = 'Plays bot runs and prints win rates: gradle botSim --args="30 7"'
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'com.wildbound.BotSim'
 }
