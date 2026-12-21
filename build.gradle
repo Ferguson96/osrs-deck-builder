@@ -38,3 +38,84 @@ tasks.register('botSim', JavaExec) {
 	classpath = sourceSets.test.runtimeClasspath
 	mainClass = 'com.wildbound.BotSim'
 }
+
+// ---------------------------------------------------------------- native app packaging
+// `gradle appImage` builds a ready-to-run app folder (with its own trimmed Java runtime) for the
+// current OS in build/dist; `gradle installer` builds the installer (.deb, .dmg or .msi).
+// `gradle portable` zips the app folder. jpackage cannot cross-build, so CI builds each OS.
+
+sourceSets {
+	packaging {
+		compileClasspath += sourceSets.main.output
+		runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+	}
+}
+
+def osName = System.getProperty('os.name').toLowerCase()
+def isWin = osName.contains('win'), isMac = osName.contains('mac')
+def iconDir = layout.buildDirectory.dir('icons')
+def distDir = layout.buildDirectory.dir('dist')
+def jpackageBin = file("${System.getProperty('java.home')}/bin/jpackage${isWin ? '.exe' : ''}")
+
+tasks.register('appIcons', JavaExec) {
+	description = 'Renders the app icon to build/icons (png, ico, icns).'
+	classpath = sourceSets.packaging.runtimeClasspath
+	mainClass = 'com.wildbound.packaging.IconExport'
+	args iconDir.get().asFile.absolutePath
+	jvmArgs '-Djava.awt.headless=true'
+	outputs.dir iconDir
+}
+
+def stageInput = tasks.register('stageAppInput', Sync) {
+	from tasks.named('jar')
+	into layout.buildDirectory.dir('jpackage-input')
+}
+
+def jpackageArgs = { String type ->
+	def icon = iconDir.get().file(isWin ? 'icon.ico' : isMac ? 'icon.icns' : 'icon.png').asFile
+	def a = ['--type', type,
+		'--name', 'Wildbound',
+		'--app-version', project.version.toString(),
+		'--vendor', 'Wildbound',
+		'--description', 'A creature-taming roguelike deckbuilder',
+		'--input', stageInput.get().destinationDir.absolutePath,
+		'--main-jar', "wildbound-${project.version}.jar".toString(),
+		'--main-class', 'com.wildbound.Main',
+		'--add-modules', 'java.base,java.desktop,java.sql,java.compiler,java.logging,jdk.unsupported',
+		'--jlink-options', '--strip-debug --no-man-pages --no-header-files',
+		'--icon', icon.absolutePath,
+		'--dest', distDir.get().asFile.absolutePath]
+	if (type != 'app-image') {
+		if (isWin) a += ['--win-menu', '--win-shortcut', '--win-dir-chooser', '--win-menu-group', 'Wildbound', '--win-upgrade-uuid', '5d1f2a7e-3c4b-4e8f-9a61-77b0c3e2d915']
+		else if (!isMac) a += ['--linux-shortcut', '--linux-menu-group', 'Game', '--linux-app-category', 'games', '--linux-package-name', 'wildbound']
+	}
+	if (isMac) a += ['--mac-package-name', 'Wildbound']
+	return a
+}
+
+tasks.register('appImage', Exec) {
+	group = 'distribution'
+	description = 'Builds a double-clickable Wildbound app for this OS in build/dist (no Java install needed).'
+	dependsOn 'appIcons', stageInput
+	doFirst { delete distDir.get().dir(isMac ? 'Wildbound.app' : 'Wildbound') }
+	executable jpackageBin
+	argumentProviders.add({ jpackageArgs('app-image') } as CommandLineArgumentProvider)
+}
+
+tasks.register('installer', Exec) {
+	group = 'distribution'
+	description = 'Builds an installer for this OS in build/dist: .msi on Windows, .dmg on macOS, .deb on Linux.'
+	dependsOn 'appIcons', stageInput
+	executable jpackageBin
+	argumentProviders.add({ jpackageArgs(isWin ? 'msi' : isMac ? 'dmg' : 'deb') } as CommandLineArgumentProvider)
+}
+
+tasks.register('portable', isWin ? Zip : Tar) {
+	group = 'distribution'
+	description = 'Zips the app folder (Windows .zip, Linux .tar.gz) for a no-install download.'
+	dependsOn 'appImage'
+	from(distDir) { include 'Wildbound/**' }
+	archiveFileName = "Wildbound-${project.version}-${isWin ? 'windows.zip' : 'linux.tar.gz'}"
+	destinationDirectory = distDir
+	if (!isWin) compression = Compression.GZIP
+}

@@ -23,7 +23,25 @@ A creature-taming roguelike deckbuilder. Pick a partner creature, journey across
 
 ![Creatures](docs/creatures.png)
 
-## Running
+## Download and play
+
+Wildbound installs like any other desktop app, with Java built in, so there is nothing else to install. Get the file for your computer from the [latest release](../../releases/latest):
+
+| Computer | Download | How to start |
+|---|---|---|
+| Windows | `Wildbound-x.y.z.msi` (installer) or `Wildbound-x.y.z-windows.zip` (no install) | Run the installer, then open **Wildbound** from the Start menu or the desktop shortcut. With the zip, unzip it and double-click `Wildbound.exe`. |
+| macOS (Apple silicon) | `Wildbound-x.y.z.dmg` | Open the .dmg and drag **Wildbound** into Applications. The first time, right-click the app and choose **Open**, because the app isn't signed with an Apple developer certificate. |
+| Linux | `wildbound_x.y.z_amd64.deb` or `Wildbound-x.y.z-linux.tar.gz` | `sudo apt install ./wildbound_*.deb`, then find **Wildbound** in your app menu. With the tarball, extract it and run `Wildbound/bin/Wildbound`. |
+
+Windows may show a "Windows protected your PC" message the first time because the app isn't code-signed: click **More info**, then **Run anyway**.
+
+New builds are made automatically by GitHub Actions (`.github/workflows/apps.yml`): every push to `main` builds all three, and pushing a version tag (for example `git tag v2.0.0 && git push origin v2.0.0`) publishes them as a release.
+
+### Building the app yourself
+
+`./gradlew appImage` builds a double-clickable app for the computer you're on in `build/dist`, `./gradlew installer` builds its installer (.msi, .dmg or .deb) and `./gradlew portable` zips the app folder. These need JDK 17 or newer (the Windows installer also needs the [WiX Toolset](https://wixtoolset.org/), and the Linux .deb needs `fakeroot`).
+
+## Running from source
 
 Requires Java 11 or newer.
 
