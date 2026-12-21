@@ -29,11 +29,15 @@ public final class Audio
 	private Audio() { }
 
 	private static final int CHUNK = 512;
-	private static final float MUSIC_GAIN = .5f, SFX_GAIN = .9f, DUCK = .3f;
+	private static final float MUSIC_GAIN = .7f, SFX_GAIN = 1f, DUCK = .3f;
+	/** Default slider positions, 0-100. */
+	public static final int DEFAULT_MASTER = 100, DEFAULT_MUSIC = 85, DEFAULT_SFX = 95;
 	private static final double XFADE = .9;
 
 	private static volatile boolean running;
+	private static volatile int master = DEFAULT_MASTER, musicVol = DEFAULT_MUSIC, sfxVol = DEFAULT_SFX;
 	private static volatile boolean musicOn = true, sfxOn = true;
+	private static float musicGain, sfxGain;
 	private static Path settings;
 	private static SourceDataLine line;
 	private static Thread mixer;
@@ -77,8 +81,7 @@ public final class Audio
 	public static synchronized void init(Path settingsFile)
 	{
 		if (running) return;
-		settings = settingsFile;
-		loadSettings();
+		useSettings(settingsFile);
 		if (Boolean.getBoolean("wildbound.noAudio")) return;
 		try
 		{
@@ -116,19 +119,46 @@ public final class Audio
 	public static boolean available() { return running; }
 	public static boolean musicOn() { return musicOn; }
 	public static boolean sfxOn() { return sfxOn; }
+	public static int masterVolume() { return master; }
+	public static int musicVolume() { return musicVol; }
+	public static int sfxVolume() { return sfxVol; }
 
-	public static void setMusicOn(boolean on)
+	/**
+	 * Set a volume slider (0-100): "master", "music" or "sfx". Volumes change smoothly while
+	 * playing; save writes them to the settings file (pass false while a slider is being dragged).
+	 */
+	public static void setVolume(String which, int v, boolean save)
 	{
-		musicOn = on;
-		saveSettings();
-		if (on && wanted != null) { String w = wanted; wanted = null; music(w); }
+		v = Math.max(0, Math.min(100, v));
+		switch (which)
+		{
+			case "master": master = v; break;
+			case "music": musicVol = v; break;
+			default: sfxVol = v;
+		}
+		boolean wasMusic = musicOn;
+		applyVolumes();
+		if (musicOn && !wasMusic && wanted != null) { String w = wanted; wanted = null; music(w); }
+		if (save) saveSettings();
 	}
 
-	public static void setSfxOn(boolean on)
+	/** Put all three sliders back to their defaults. */
+	public static void resetVolumes()
 	{
-		sfxOn = on;
-		saveSettings();
+		master = DEFAULT_MASTER;
+		musicVol = DEFAULT_MUSIC;
+		sfxVol = DEFAULT_SFX;
+		setVolume("master", master, true);
 	}
+
+	private static void applyVolumes()
+	{
+		musicOn = master > 0 && musicVol > 0;
+		sfxOn = master > 0 && sfxVol > 0;
+	}
+
+	/** Slider position to gain: squared, so the slider feels even to the ear. */
+	private static float curve(int v) { return (v / 100f) * (v / 100f); }
 
 	/** Play a sound effect now. */
 	public static void play(String name) { play(name, 0); }
@@ -212,6 +242,11 @@ public final class Audio
 	static void mixChunk(byte[] out)
 	{
 		float fadeStep = (float) (1 / (XFADE * Dsp.SR));
+		float mt = MUSIC_GAIN * curve(master) * curve(musicVol), st = SFX_GAIN * curve(master) * curve(sfxVol);
+		musicGain += (mt - musicGain) * .25f;
+		sfxGain += (st - sfxGain) * .25f;
+		if (Math.abs(mt - musicGain) < 1e-4f) musicGain = mt;
+		if (Math.abs(st - sfxGain) < 1e-4f) sfxGain = st;
 		Voice v;
 		while ((v = incoming.poll()) != null) voices.add(v);
 		short[] nt = nextTrack;
@@ -243,8 +278,8 @@ public final class Audio
 			}
 			for (; i < CHUNK && s.pos < s.data.length; i++, s.pos += 2)
 			{
-				mix[i * 2] += s.data[s.pos] * SFX_GAIN;
-				mix[i * 2 + 1] += s.data[s.pos + 1] * SFX_GAIN;
+				mix[i * 2] += s.data[s.pos] * sfxGain;
+				mix[i * 2 + 1] += s.data[s.pos + 1] * sfxGain;
 			}
 			if (s.pos >= s.data.length) voices.remove(k);
 		}
@@ -258,7 +293,7 @@ public final class Audio
 			{
 				if (m.gain < m.target) m.gain = Math.min(m.target, m.gain + fadeStep);
 				else if (m.gain > m.target) m.gain = Math.max(m.target, m.gain - fadeStep);
-				float g = m.gain * MUSIC_GAIN * duck / 32768f;
+				float g = m.gain * musicGain * duck / 32768f;
 				mix[i * 2] += m.pcm[m.pos] * g;
 				mix[i * 2 + 1] += m.pcm[m.pos + 1] * g;
 				m.pos += 2;
@@ -281,13 +316,22 @@ public final class Audio
 	static void initOffline()
 	{
 		running = true;
-		musicOn = true;
-		sfxOn = true;
+		master = DEFAULT_MASTER;
+		musicVol = DEFAULT_MUSIC;
+		sfxVol = DEFAULT_SFX;
+		applyVolumes();
 	}
 
 	static final int CHUNK_FRAMES = CHUNK;
 
 	// ---------------------------------------------------------------- settings
+
+	/** Read (and from now on save) the sound settings at this path. */
+	static void useSettings(Path file)
+	{
+		settings = file;
+		loadSettings();
+	}
 
 	private static void loadSettings()
 	{
@@ -296,18 +340,27 @@ public final class Audio
 		try (InputStream in = Files.newInputStream(settings))
 		{
 			p.load(in);
-			musicOn = !"false".equals(p.getProperty("music"));
-			sfxOn = !"false".equals(p.getProperty("sfx"));
+			master = num(p.getProperty("master"), DEFAULT_MASTER);
+			musicVol = num(p.getProperty("musicVolume"), "false".equals(p.getProperty("music")) ? 0 : DEFAULT_MUSIC);
+			sfxVol = num(p.getProperty("sfxVolume"), "false".equals(p.getProperty("sfx")) ? 0 : DEFAULT_SFX);
+			applyVolumes();
 		}
 		catch (IOException ignored) { }
+	}
+
+	private static int num(String v, int def)
+	{
+		try { return v == null ? def : Math.max(0, Math.min(100, Integer.parseInt(v.trim()))); }
+		catch (NumberFormatException e) { return def; }
 	}
 
 	private static void saveSettings()
 	{
 		if (settings == null) return;
 		Properties p = new Properties();
-		p.setProperty("music", String.valueOf(musicOn));
-		p.setProperty("sfx", String.valueOf(sfxOn));
+		p.setProperty("master", String.valueOf(master));
+		p.setProperty("musicVolume", String.valueOf(musicVol));
+		p.setProperty("sfxVolume", String.valueOf(sfxVol));
 		try
 		{
 			Files.createDirectories(settings.getParent());

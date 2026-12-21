@@ -18,6 +18,10 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Image;
 import java.awt.RenderingHints;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
@@ -970,6 +974,119 @@ public final class Tiles
 				else { g2.setColor(Theme.DIM); g2.setFont(Theme.bold.deriveFont(12f)); g2.drawString("x", pp[0] - 3, pp[1] + 4); }
 			}
 			g2.dispose();
+		}
+	}
+
+	/** Called with a slider's value; adjusting is true while it is still being dragged. */
+	public interface SlideListener { void changed(int value, boolean adjusting); }
+
+	/**
+	 * A themed 0-100 slider: drag or click the track, or use the arrow keys (Shift for steps of 1,
+	 * Home/End for the ends) when focused.
+	 */
+	public static final class Slider extends JComponent
+	{
+		private int value;
+		private boolean dragging;
+		private final SlideListener listener;
+		private static final int PAD = 11;
+
+		public Slider(int initial, int width, SlideListener listener)
+		{
+			this.value = Math.max(0, Math.min(100, initial));
+			this.listener = listener;
+			setPreferredSize(new Dimension(width, 34));
+			setMaximumSize(new Dimension(width, 34));
+			setFocusable(true);
+			setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+			MouseAdapter m = new MouseAdapter()
+			{
+				@Override public void mousePressed(MouseEvent e) { requestFocusInWindow(); dragging = true; set(at(e.getX()), true); }
+				@Override public void mouseDragged(MouseEvent e) { if (dragging) set(at(e.getX()), true); }
+				@Override public void mouseReleased(MouseEvent e) { if (dragging) { dragging = false; set(at(e.getX()), false); } }
+			};
+			addMouseListener(m);
+			addMouseMotionListener(m);
+			addKeyListener(new KeyAdapter()
+			{
+				@Override
+				public void keyPressed(KeyEvent e)
+				{
+					int step = e.isShiftDown() ? 1 : 5;
+					switch (e.getKeyCode())
+					{
+						case KeyEvent.VK_LEFT: case KeyEvent.VK_DOWN: set(value - step, false); break;
+						case KeyEvent.VK_RIGHT: case KeyEvent.VK_UP: set(value + step, false); break;
+						case KeyEvent.VK_HOME: set(0, false); break;
+						case KeyEvent.VK_END: set(100, false); break;
+						default: return;
+					}
+					e.consume();
+				}
+			});
+			addFocusListener(new FocusAdapter()
+			{
+				@Override public void focusGained(FocusEvent e) { repaint(); }
+				@Override public void focusLost(FocusEvent e) { repaint(); }
+			});
+		}
+
+		public int value() { return value; }
+
+		private int at(int x)
+		{
+			int w = Math.max(1, getWidth() - PAD * 2);
+			return (int) Math.round((x - PAD) * 100.0 / w);
+		}
+
+		private void set(int v, boolean adjusting)
+		{
+			v = Math.max(0, Math.min(100, v));
+			boolean changed = v != value;
+			value = v;
+			if (changed || !adjusting) listener.changed(v, adjusting);
+			repaint();
+		}
+
+		@Override
+		protected void paintComponent(Graphics gr)
+		{
+			Graphics2D g = (Graphics2D) gr.create();
+			g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+			int w = getWidth() - PAD * 2, cy = getHeight() / 2, th = 8;
+			int kx = PAD + (int) Math.round(w * value / 100.0);
+			// track
+			g.setColor(Theme.EDGE);
+			g.fillRoundRect(PAD - 1, cy - th / 2 - 1, w + 2, th + 2, th + 2, th + 2);
+			g.setColor(Theme.PANEL2);
+			g.fillRoundRect(PAD, cy - th / 2, w, th, th, th);
+			// filled part
+			if (value > 0)
+			{
+				g.setPaint(new GradientPaint(PAD, 0, Theme.PURPLE, PAD + w, 0, Theme.CYAN));
+				g.fillRoundRect(PAD, cy - th / 2, Math.max(th, kx - PAD), th, th, th);
+				g.setColor(new Color(255, 255, 255, 60));
+				g.fillRoundRect(PAD + 2, cy - th / 2 + 1, Math.max(0, kx - PAD - 4), 2, 2, 2);
+			}
+			// ticks at quarters
+			g.setColor(new Color(255, 255, 255, 40));
+			for (int q = 1; q < 4; q++) { int tx = PAD + w * q / 4; if (tx > kx + 8) g.fillRect(tx, cy - 1, 1, 3); }
+			// knob
+			int r = dragging ? 10 : 9;
+			if (hasFocus())
+			{
+				g.setColor(new Color(Theme.CYAN.getRed(), Theme.CYAN.getGreen(), Theme.CYAN.getBlue(), 90));
+				g.fillOval(kx - r - 3, cy - r - 3, (r + 3) * 2, (r + 3) * 2);
+			}
+			g.setColor(new Color(0, 0, 0, 70));
+			g.fillOval(kx - r, cy - r + 2, r * 2, r * 2);
+			g.setColor(Theme.EDGE);
+			g.fillOval(kx - r - 1, cy - r - 1, r * 2 + 2, r * 2 + 2);
+			g.setPaint(new GradientPaint(0, cy - r, Color.WHITE, 0, cy + r, new Color(0xd9d0ff)));
+			g.fillOval(kx - r, cy - r, r * 2, r * 2);
+			g.setColor(Theme.PURPLE);
+			g.fillOval(kx - 3, cy - 3, 6, 6);
+			g.dispose();
 		}
 	}
 }
