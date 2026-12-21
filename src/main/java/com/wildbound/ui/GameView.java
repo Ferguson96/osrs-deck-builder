@@ -79,6 +79,8 @@ public class GameView extends JPanel implements Engine.Listener
 	private Integer clogSlot;
 	private String caTab = "over", caTier = "all", caStatus = "all";
 	private int lastW;
+	/** True while one of the player's cards is resolving (so the partner can animate an attack). */
+	private boolean playerActing;
 
 	/** Show the hand as compact rows when the view is narrow (sidebar). */
 	public boolean compactHand = true;
@@ -117,6 +119,13 @@ public class GameView extends JPanel implements Engine.Listener
 		long now = System.currentTimeMillis();
 		if (fxStagger < now) fxStagger = now;
 		floats.computeIfAbsent(target, k -> new ArrayList<>()).add(new Float(text, kind, fxStagger));
+		// the partner hops forward when one of your attacks lands
+		if (target.startsWith("en") && ("hit".equals(kind) || "miss".equals(kind)) && g.cb != null && playerActing)
+		{
+			List<Float> h = floats.computeIfAbsent("hero", k -> new ArrayList<>());
+			boolean recent = h.stream().anyMatch(f -> "atk".equals(f.kind) && fxStagger - f.t0 < 300);
+			if (!recent) h.add(new Float("", "atk", Math.max(now, fxStagger - 160)));
+		}
 		fxStagger += 90;
 		if ("mv".equals(kind) && target.startsWith("en") && g.cb != null)
 		{
@@ -140,6 +149,7 @@ public class GameView extends JPanel implements Engine.Listener
 		if (toastText != null && now > toastUntil) { toastText = null; any = true; }
 		if (toastText == null && !toastQ.isEmpty()) { toastText = toastQ.poll(); toastUntil = now + 2600; any = true; }
 		if (any || toastText != null || "map".equals(screen())) repaint();
+		else Tiles.repaintLive();
 	}
 
 	// ===================== actions =====================
@@ -473,13 +483,7 @@ public class GameView extends JPanel implements Engine.Listener
 		sl.setFont(Theme.small);
 		sub.add(sl);
 		full(sub);
-		JPanel art = center(4);
-		for (Image im : new Image[]{a.hero("R"), a.hero("W"), a.hero("M")})
-		{
-			JLabel l = new JLabel(icon(im, narrow() ? 56 : 80));
-			art.add(l);
-		}
-		full(art);
+		full(new Tiles.CreatureStrip(new String[]{"hero_R", "hero_W", "hero_M"}, narrow() ? 60 : 88));
 		gap(4);
 		Run save = g.hasSave() ? g.peekSave() : null;
 		if (save != null && save.cls != null) full(option(a.hero(save.cls), "Continue run", Defs.CLASSES.get(save.cls).n + ", Act " + save.act + ", floor " + save.floor, true, () -> { if (!g.continueRun()) err = "That save could not be loaded."; }));
@@ -628,7 +632,7 @@ public class GameView extends JPanel implements Engine.Listener
 			if (e.dead && e.minion) continue;
 			final int fi = i;
 			boolean tgt = g.cb.target == i;
-			en.add(new Tiles.EnemyTile(g, a, e, tgt, floats.getOrDefault("en" + e.uid, new ArrayList<>()), nar ? w - 6 : 230, nar, () -> act(() -> clickEnemy(fi))));
+			en.add(new Tiles.EnemyTile(g, a, e, tgt, floats.getOrDefault("en" + e.uid, new ArrayList<>()), nar ? w - 6 : 250, nar, () -> act(() -> clickEnemy(fi))));
 		}
 		full(en);
 		JPanel hp = center(0);
@@ -694,7 +698,9 @@ public class GameView extends JPanel implements Engine.Listener
 			String why = g.playableReason(c);
 			if (why != null) { toast(why); return; }
 			selIdx = null;
-			String r = g.playCard(i, -1);
+			playerActing = true;
+			String r;
+			try { r = g.playCard(i, -1); } finally { playerActing = false; }
 			if (r != null) toast(r);
 		}
 		else selIdx = i;
@@ -713,7 +719,8 @@ public class GameView extends JPanel implements Engine.Listener
 				if (why != null) { toast(why); return; }
 				int si = selIdx;
 				selIdx = null;
-				g.playCard(si, i);
+				playerActing = true;
+				try { g.playCard(si, i); } finally { playerActing = false; }
 			}
 		}
 	}

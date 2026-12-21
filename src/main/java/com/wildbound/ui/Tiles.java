@@ -39,7 +39,12 @@ public final class Tiles
 		g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
 	}
 
-	/** Draw an image scaled to fit a box (pixel art keeps hard edges when scaled up a lot). */
+	private static final Map<Image, Map<Integer, java.awt.image.BufferedImage>> SCALED = new java.util.WeakHashMap<>();
+
+	/** Device pixels per UI pixel (2 on high-DPI screens). */
+	static double dpi(Graphics2D g) { return Math.max(1, Math.abs(g.getTransform().getScaleX())); }
+
+	/** Draw an image scaled to fit a box. Big downscales use a cached, step-filtered copy so edges stay clean. */
 	static void img(Graphics2D g, Image im, int x, int y, int w, int h)
 	{
 		if (im == null) return;
@@ -47,10 +52,193 @@ public final class Tiles
 		if (iw <= 0 || ih <= 0) return;
 		double s = Math.min(w / (double) iw, h / (double) ih);
 		int dw = (int) (iw * s), dh = (int) (ih * s);
+		int px = (int) Math.ceil(dw * dpi(g));
+		if (s * dpi(g) < .6 && im instanceof java.awt.image.BufferedImage && px > 0)
+		{
+			final java.awt.image.BufferedImage src = (java.awt.image.BufferedImage) im;
+			im = SCALED.computeIfAbsent(src, k -> new java.util.HashMap<>()).computeIfAbsent(px, k -> CreatureArt.scaleDown(src, k));
+		}
 		Object old = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
 		if (s >= 1.5 && iw <= 40) g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
 		g.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh, null);
 		if (old != null) g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, old);
+	}
+
+	// ======================= animation =======================
+	private static final java.util.Set<JComponent> LIVE = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+	private static final Map<Object, Long> BORN = new java.util.WeakHashMap<>();
+
+	/** Mark a component as animated: it is repainted every frame while it is on screen. */
+	static void live(JComponent c) { LIVE.add(c); }
+
+	/** Repaint every animated component that is showing; returns true if any were. */
+	public static boolean repaintLive()
+	{
+		boolean any = false;
+		for (JComponent c : new ArrayList<>(LIVE)) if (c.isShowing()) { c.repaint(); any = true; }
+		return any;
+	}
+
+	private static long age(List<GameView.Float> fl, String kind, long now)
+	{
+		long best = Long.MAX_VALUE;
+		if (fl != null) for (GameView.Float f : fl) if (f.kind.equals(kind) && now >= f.t0) best = Math.min(best, now - f.t0);
+		return best;
+	}
+
+	private static double easeOutBack(double t) { double c = 1.9; t -= 1; return 1 + (c + 1) * t * t * t + c * t * t; }
+
+	/**
+	 * Draw a creature with its idle and reaction animation, standing on the bottom of the box.
+	 * key identifies the creature across repaints (its spawn time); facing is +1 for creatures
+	 * that attack downward (enemies) and -1 for the partner, who lunges up at them.
+	 */
+	static void creature(Graphics2D g, String id, boolean baby, int x, int y, int size, Object key, List<GameView.Float> fl, int facing, String act)
+	{
+		long now = System.currentTimeMillis();
+		int seed = key == null ? id.hashCode() : System.identityHashCode(key);
+		double ph = Math.floorMod(seed, 997) / 997.0 * Math.PI * 2;
+		double t = now / 1000.0;
+		boolean hover = CreatureArt.hovers(id);
+		double sx = 1, sy = 1, dx = 0, dy = 0, rot = 0;
+		double br = Math.sin(t * (hover ? 2.6 : 2.2) + ph);
+		if (hover) { dy = br * size * .045; rot = Math.sin(t * 1.3 + ph) * .03; }
+		else { sy = 1 + br * .03; sx = 1 - br * .015; }
+		// spawn pop-in
+		if (key != null)
+		{
+			long born = BORN.computeIfAbsent(key, k -> now);
+			double p = (now - born) / 380.0;
+			if (p < 1) { double e = Math.max(0, easeOutBack(p)); sx *= e; sy *= e; }
+		}
+		// attack: a crouch, then a hop toward the target
+		long atk = age(fl, act, now);
+		if (atk < 460)
+		{
+			double p = atk / 460.0;
+			if (p < .22) { double q = p / .22; sy *= 1 - .12 * q; sx *= 1 + .1 * q; }
+			else
+			{
+				double q = (p - .22) / .78, hop = Math.sin(q * Math.PI);
+				dy += facing * hop * size * .16 - hop * size * .08;
+				sy *= 1 + .1 * hop; sx *= 1 - .07 * hop;
+				rot += facing * hop * .06;
+			}
+		}
+		// hurt: knocked back with a shake and a squash
+		long hit = age(fl, "hit", now);
+		if (hit < 400)
+		{
+			double k = 1 - hit / 400.0;
+			dx += Math.sin(hit / 15.0) * size * .07 * k;
+			dy += -facing * size * .05 * k;
+			sx *= 1 + .08 * k; sy *= 1 - .08 * k;
+		}
+		int period = 2600 + Math.floorMod(seed * 31, 2600);
+		boolean blink = hit > 400 && Math.floorMod(now + seed * 131L, period) < 150;
+		double d = dpi(g);
+		int px = (int) Math.ceil(size * d);
+		java.awt.image.BufferedImage im = CreatureArt.frame(id, baby, blink, px);
+		double w = size * sx, h = size * sy;
+		java.awt.geom.AffineTransform tr = new java.awt.geom.AffineTransform();
+		tr.translate(x + size / 2.0 + dx, y + size * .95 + dy);
+		tr.rotate(rot);
+		tr.translate(-w / 2, -h * .95);
+		tr.scale(w / im.getWidth(), h / im.getHeight());
+		Object oldI = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
+		g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+		g.drawImage(im, tr, null);
+		java.awt.Composite oc = g.getComposite();
+		if (hit < 240)
+		{
+			g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, (float) (.85 * (1 - hit / 240.0))));
+			g.drawImage(CreatureArt.tinted(id, baby, px, 0xffffff), tr, null);
+		}
+		long heal = age(fl, "heal", now);
+		if (heal < 700)
+		{
+			g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, (float) (.5 * Math.sin(heal / 700.0 * Math.PI))));
+			g.drawImage(CreatureArt.tinted(id, baby, px, 0x7dffa0), tr, null);
+			g.setComposite(oc);
+			sparkles(g, x + size / 2, y + size, size, heal / 700.0, new Color(0x9dffb0));
+		}
+		long blk = age(fl, "blk", now);
+		if (blk < 600) { g.setComposite(oc); shieldRing(g, x + size / 2, (int) (y + size * .55), size, blk / 600.0); }
+		g.setComposite(oc);
+		if (oldI != null) g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, oldI);
+	}
+
+	/** Little four-point stars drifting up (heals). */
+	private static void sparkles(Graphics2D g, int cx, int by, int size, double p, Color c)
+	{
+		for (int i = 0; i < 5; i++)
+		{
+			double q = (p + i * .17) % 1;
+			double sx = cx + Math.sin(i * 2.3) * size * .32, sy = by - q * size * .9;
+			int a = (int) (230 * Math.sin(q * Math.PI));
+			double r = 2 + (i % 2) * 1.5;
+			g.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), a));
+			java.awt.geom.Path2D s = new java.awt.geom.Path2D.Double();
+			s.moveTo(sx, sy - r * 2); s.lineTo(sx + r * .5, sy - r * .5); s.lineTo(sx + r * 2, sy); s.lineTo(sx + r * .5, sy + r * .5);
+			s.lineTo(sx, sy + r * 2); s.lineTo(sx - r * .5, sy + r * .5); s.lineTo(sx - r * 2, sy); s.lineTo(sx - r * .5, sy - r * .5); s.closePath();
+			g.fill(s);
+		}
+	}
+
+	/** An expanding hexagon that fades out (gaining block). */
+	private static void shieldRing(Graphics2D g, int cx, int cy, int size, double p)
+	{
+		double r = size * (.38 + .14 * p);
+		java.awt.geom.Path2D h = new java.awt.geom.Path2D.Double();
+		for (int i = 0; i < 6; i++)
+		{
+			double a = Math.PI / 6 + i * Math.PI / 3;
+			if (i == 0) h.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); else h.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+		}
+		h.closePath();
+		int al = (int) (200 * (1 - p));
+		g.setColor(new Color(90, 184, 255, al / 4));
+		g.fill(h);
+		g.setColor(new Color(150, 215, 255, al));
+		g.setStroke(new BasicStroke(2f));
+		g.draw(h);
+	}
+
+	/** Title-screen row of partners that idle, blink and take turns hopping. */
+	public static final class CreatureStrip extends JComponent
+	{
+		final String[] ids;
+		final int size;
+		final Object[] keys;
+
+		public CreatureStrip(String[] ids, int size)
+		{
+			this.ids = ids; this.size = size;
+			keys = new Object[ids.length];
+			for (int i = 0; i < ids.length; i++) keys[i] = new Object();
+			setPreferredSize(new Dimension(ids.length * (size + 8), size + 10));
+			setMaximumSize(new Dimension(Integer.MAX_VALUE, size + 10));
+			setOpaque(false);
+			live(this);
+		}
+
+		@Override
+		protected void paintComponent(Graphics g0)
+		{
+			Graphics2D g2 = (Graphics2D) g0.create();
+			aa(g2);
+			int total = ids.length * (size + 8) - 8, x0 = (getWidth() - total) / 2;
+			long now = System.currentTimeMillis();
+			for (int i = 0; i < ids.length; i++)
+			{
+				// every 4 seconds one of them does a happy hop
+				long cyc = Math.floorMod(now - i * 1333L, 4000L);
+				List<GameView.Float> fl = new ArrayList<>();
+				if (cyc < 460) fl.add(new GameView.Float("", "atk", now - cyc));
+				creature(g2, ids[i], false, x0 + i * (size + 8), 4, size, keys[i], fl, -1, "atk");
+			}
+			g2.dispose();
+		}
 	}
 
 	/** One piece of coloured text, for wrapped descriptions. */
@@ -476,6 +664,7 @@ public final class Tiles
 		int i = 0;
 		for (GameView.Float f : fl)
 		{
+			if ("atk".equals(f.kind)) continue;
 			double t = (now - f.t0) / 1100.0;
 			if (t < 0 || t > 1) continue;
 			int alpha = (int) (255 * (1 - t * t));
@@ -528,8 +717,9 @@ public final class Tiles
 		{
 			super(click);
 			this.g = g; this.a = a; this.e = e; this.target = target; this.fl = fl; this.compact = compact;
-			setPreferredSize(new Dimension(width, e.dead ? 30 : compact ? 80 : 96));
+			setPreferredSize(new Dimension(width, e.dead ? 30 : compact ? 96 : 120));
 			setToolTipText(Theme.clean(e.n));
+			if (!e.dead) live(this);
 		}
 
 		@Override
@@ -543,15 +733,15 @@ public final class Tiles
 			g2.setColor(target && !e.dead ? Theme.ORANGE : Theme.EDGE);
 			g2.setStroke(new BasicStroke(target && !e.dead ? 2f : 1f));
 			g2.drawRoundRect(0, 0, w - 2, h - 2, 8, 8);
-			int sp = e.dead ? 22 : compact ? 50 : 62;
-			java.awt.image.BufferedImage im = a.mob(e.id, e.phase);
-			if (im != null)
+			int sp = e.dead ? 22 : compact ? 70 : 92;
+			if (e.dead)
 			{
 				java.awt.Composite old = g2.getComposite();
-				if (e.dead) g2.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, .3f));
-				img(g2, im, 4, 4, sp, sp);
+				g2.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, .3f));
+				img(g2, a.mob(e.id, e.phase), 4, 4, sp, sp);
 				g2.setComposite(old);
 			}
+			else creature(g2, Assets.mobKey(e.id, e.phase), false, 2, h - 26 - sp, sp, e, fl, 1, "mv");
 			int tx = sp + 8, tw = w - tx - 6;
 			g2.setFont(Theme.bold.deriveFont(12f));
 			FontMetrics fm = g2.getFontMetrics();
@@ -618,7 +808,7 @@ public final class Tiles
 					if (room > 20) { g2.setColor(Theme.DIM); g2.drawString(mn, ix + 2, iy + 12); }
 				}
 			}
-			floats(g2, a, fl, sp / 2 + 4, 40);
+			floats(g2, a, fl, sp / 2 + 4, 48);
 			g2.dispose();
 		}
 	}
@@ -634,6 +824,7 @@ public final class Tiles
 		{
 			this.g = g; this.a = a; this.fl = fl;
 			setPreferredSize(new Dimension(width, 84));
+			live(this);
 		}
 
 		@Override
@@ -649,10 +840,10 @@ public final class Tiles
 			g2.setPaint(null);
 			g2.setColor(Theme.EDGE);
 			g2.drawRoundRect(0, 0, w - 2, h - 2, 8, 8);
-			img(g2, a.hero(r.cls), 4, 4, 54, 54);
+			creature(g2, "hero_" + r.cls, false, 4, 4, 54, g.cb, fl, -1, "atk");
 			String pet = null;
 			for (String rl : r.relics) if (rl.startsWith("pet_")) pet = Defs.RELICS.get(rl).boss;
-			if (pet != null) img(g2, a.pet(pet), 40, 36, 26, 26);
+			if (pet != null) creature(g2, pet, true, 40, 36, 26, r, fl, -1, "atk");
 			int tx = 68, tw = w - tx - 6;
 			g2.setFont(Theme.bold.deriveFont(12f));
 			shadowText(g2, Defs.CLASSES.get(r.cls).partner + " & you", tx, 14, Theme.TEXT);
@@ -773,7 +964,8 @@ public final class Tiles
 					g2.drawOval(pp[0] - rad, pp[1] - rad, rad * 2, rad * 2);
 				}
 				Image ic = boss ? a.mob(r.boss.get(0), null) : a.emoji(GameView.nodeEmoji(en.getValue().type));
-				if (!visited || here || boss) img(g2, ic, pp[0] - rad + 3, pp[1] - rad + 3, rad * 2 - 6, rad * 2 - 6);
+				int bob = boss ? (int) Math.round(Math.sin(t / 420.0) * 2) : avail ? (int) Math.round(-Math.abs(Math.sin(t / 300.0 + pp[0] * .05)) * 2) : 0;
+				if (!visited || here || boss) img(g2, ic, pp[0] - rad + 3, pp[1] - rad + 3 + bob, rad * 2 - 6, rad * 2 - 6);
 				else { g2.setColor(Theme.DIM); g2.setFont(Theme.bold.deriveFont(12f)); g2.drawString("x", pp[0] - 3, pp[1] + 4); }
 			}
 			g2.dispose();
