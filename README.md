@@ -19,6 +19,7 @@ A creature-taming roguelike deckbuilder. Pick a partner creature, journey across
 - **Legendary moves** (Cataclysm, Skypiercer, Eclipse): permanent rare drops from Solaris.
 - **Field Journal** (collection log) and **Tamer Trials** (achievements from Novice to Legend).
 - Every creature is drawn in code as a cel-shaded, ink-outlined chibi sprite (no external art assets), and animates in battle: idle breathing or hovering, blinking, attack hops, hit flashes and knockback, heal sparkles and block shields.
+- **Original soundtrack and sound effects**, all synthesised in code (no audio files): a theme for the title screen, the campfire and shops, each region, battles and legendaries, plus sounds for cards, hits, blocks, healing, coins and victory jingles. Toggle **Sound** and **Music** on the title screen or in the Menu.
 
 ![Creatures](docs/creatures.png)
 
@@ -38,6 +39,10 @@ java -jar build/libs/wildbound-2.0.0.jar
 
 Progress is stored as JSON in `~/.wildbound` (`save_meta.json` for account-wide progress, `save_run.json` for the journey in progress). Set the `WILDBOUND_SAVE_DIR` environment variable or the `wildbound.saveDir` system property to use another folder. **Export save** on the title screen gives you a backup code (starts with `WB1:`) that **Import save** restores.
 
+## Sound
+
+Music and effects are generated at startup by `com.wildbound.audio` (an in-code synthesiser and composer); tracks render in the background the first time they are needed. Sound settings are saved in `audio.properties` in the save folder. If no sound device is found the game runs silently, and `-Dwildbound.noAudio=true` turns sound off entirely.
+
 ## Credits
 
-Creature art is drawn procedurally by `CreatureArt`. Card, charm and supply icons use Noto Color Emoji (Apache License 2.0).
+Creature art is drawn procedurally by `CreatureArt`, and all music and sound effects are synthesised by `com.wildbound.audio`. Card, charm and supply icons use Noto Color Emoji (Apache License 2.0).
