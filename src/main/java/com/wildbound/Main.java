@@ -1,6 +1,7 @@
 package com.wildbound;
 
 import com.google.gson.Gson;
+import com.wildbound.audio.Audio;
 import com.wildbound.game.Engine;
 import com.wildbound.ui.Assets;
 import com.wildbound.ui.CreatureArt;
@@ -80,6 +81,7 @@ public final class Main
 
 	public static void main(String[] args)
 	{
+		Audio.init(saveDir().resolve("audio.properties"));
 		SwingUtilities.invokeLater(() ->
 		{
 			Theme.useReadableFonts();
@@ -112,6 +114,7 @@ public final class Main
 				{
 					if ("map".equals(engine.screen)) engine.saveRun();
 					view.dispose();
+					Audio.shutdown();
 				}
 			});
 			frame.setVisible(true);

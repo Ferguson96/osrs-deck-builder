@@ -1,5 +1,6 @@
 package com.wildbound.ui;
 
+import com.wildbound.audio.Audio;
 import com.wildbound.game.Card;
 import com.wildbound.game.Combat;
 import com.wildbound.game.Defs;
@@ -322,7 +323,7 @@ public final class Tiles
 	{
 		JButton b = new JButton(Theme.clean(text));
 		style(b);
-		b.addActionListener(e -> onClick.run());
+		b.addActionListener(e -> { Audio.play("tap"); onClick.run(); });
 		return b;
 	}
 

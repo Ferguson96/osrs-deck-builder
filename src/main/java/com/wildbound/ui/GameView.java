@@ -1,5 +1,6 @@
 package com.wildbound.ui;
 
+import com.wildbound.audio.Audio;
 import com.wildbound.game.Card;
 import com.wildbound.game.Defs;
 import com.wildbound.game.Enemy;
@@ -119,6 +120,7 @@ public class GameView extends JPanel implements Engine.Listener
 		long now = System.currentTimeMillis();
 		if (fxStagger < now) fxStagger = now;
 		floats.computeIfAbsent(target, k -> new ArrayList<>()).add(new Float(text, kind, fxStagger));
+		Audio.play(fxSound(target, text, kind), (int) (fxStagger - now));
 		// the partner hops forward when one of your attacks lands
 		if (target.startsWith("en") && ("hit".equals(kind) || "miss".equals(kind)) && g.cb != null && playerActing)
 		{
@@ -130,6 +132,23 @@ public class GameView extends JPanel implements Engine.Listener
 		if ("mv".equals(kind) && target.startsWith("en") && g.cb != null)
 		{
 			for (Enemy e : g.cb.enemies) if (("en" + e.uid).equals(target)) { addLog(Theme.clean(e.n) + ": " + Theme.clean(text), null); break; }
+		}
+	}
+
+	/** The sound for an on-screen combat effect, or null. */
+	private static String fxSound(String target, String text, String kind)
+	{
+		boolean hero = "hero".equals(target);
+		switch (kind)
+		{
+			case "hit": return hero ? "hurt" : "hit";
+			case "miss": return text.contains("\uD83D\uDEE1") || (hero && "0".equals(text)) ? "block" : "whiff";
+			case "blk": return "shield";
+			case "heal": return "heal";
+			case "pp": return text.contains("-") ? "drain" : "bond";
+			case "stx": return "debuff";
+			case "mv": return hero ? null : "whoosh";
+			default: return null;
 		}
 	}
 
@@ -156,11 +175,78 @@ public class GameView extends JPanel implements Engine.Listener
 	void act(Runnable r)
 	{
 		err = null;
+		int gold0 = g.run != null ? g.run.gold : -1, hp0 = g.run != null ? g.run.hp : -1;
+		String pick0 = g.picker != null ? g.picker.mode : null, scr0 = g.screen;
 		try { r.run(); }
 		catch (RuntimeException ex) { err = "Something went wrong: " + ex.getMessage(); }
+		actSounds(gold0, hp0, pick0, scr0);
 		g.clogSync();
 		for (String t : g.drainLaterToasts()) toast(t);
 		rebuild();
+	}
+
+	/** Sounds for what an action changed: coins, healing at camp, upgrades, travelling. */
+	private void actSounds(int gold0, int hp0, String pick0, String scr0)
+	{
+		if (g.run != null && gold0 >= 0 && g.run.gold != gold0) Audio.play("coin");
+		if (g.run != null && hp0 >= 0 && g.run.hp > hp0 && g.cb == null && g.screen.equals(scr0)) Audio.play("heal");
+		if ("upgrade".equals(pick0) && g.picker == null) Audio.play("upgrade");
+		if ("map".equals(scr0) && !"map".equals(g.screen) && g.run != null) Audio.play("step");
+	}
+
+	private String lastScreen;
+	private String lastCombatKind;
+	private final java.util.Set<Integer> deadSeen = new java.util.HashSet<>();
+
+	/** Pick the music for the screen and play the stings for arriving at it. */
+	private void screenAudio(String s)
+	{
+		if (g.cb != null) lastCombatKind = g.cb.kind;
+		if (!s.equals(lastScreen))
+		{
+			if ("reward".equals(s) && "combat".equals(lastScreen))
+			{
+				int after = (int) Math.max(0, fxStagger - System.currentTimeMillis());
+				Audio.play("defeat", after);
+				Audio.play("boss".equals(lastCombatKind) ? "fanfare" : "victory", after + 380);
+				if (g.rewards != null && g.rewards.stream().anyMatch(it -> "pet".equals(it.k))) Audio.play("hatch", after + 2600);
+			}
+			else if ("over".equals(s)) Audio.play("lose");
+			else if ("win".equals(s)) Audio.play("win");
+			if ("combat".equals(s)) deadSeen.clear();
+			lastScreen = s;
+		}
+		if ("combat".equals(s) && g.cb != null)
+		{
+			for (Enemy e : g.cb.enemies)
+				if (e.dead && deadSeen.add(e.uid)) Audio.play("defeat", (int) Math.max(0, fxStagger - System.currentTimeMillis()));
+		}
+		int act = g.run != null ? Math.max(1, Math.min(5, g.run.act)) : 1;
+		String track;
+		switch (s)
+		{
+			case "map": case "reward": case "event": case "treasure": track = "map" + act; break;
+			case "combat": track = g.cb != null && "boss".equals(g.cb.kind) ? "boss" + act : "battle" + act; break;
+			case "shop": case "rest": track = "camp"; break;
+			case "over": track = null; break;
+			default: track = "title";
+		}
+		Audio.music(track);
+		// get the next likely tracks ready so switching is instant
+		if ("map".equals(s)) { Audio.prepare("battle" + act); Audio.prepare("camp"); }
+		else if ("title".equals(s) || "class".equals(s)) Audio.prepare("map1");
+		else if ("combat".equals(s)) Audio.prepare("map" + act);
+	}
+
+	/** Sound and music on/off switches (only shown when a sound device is available). */
+	private void soundRow()
+	{
+		if (!Audio.available()) return;
+		JButton sfx = btn("Sound: " + (Audio.sfxOn() ? "On" : "Off"), () -> Audio.setSfxOn(!Audio.sfxOn()));
+		JButton mus = btn("Music: " + (Audio.musicOn() ? "On" : "Off"), () -> Audio.setMusicOn(!Audio.musicOn()));
+		sfx.setFont(Theme.small);
+		mus.setFont(Theme.small);
+		full(flowOf(sfx, mus));
 	}
 
 	private String screen() { return uiScreen != null ? uiScreen : g.screen; }
@@ -179,6 +265,7 @@ public class GameView extends JPanel implements Engine.Listener
 		removeAll();
 		add(new ToastBar());
 		String s = screen();
+		screenAudio(s);
 		if (g.picker != null) pickerModal();
 		else if (bossItem != null) bossModal();
 		else if (modal != null) modal();
@@ -492,6 +579,7 @@ public class GameView extends JPanel implements Engine.Listener
 		full(option(a.emoji("🏆"), "Tamer Trials", Progress.points(m) + "/" + Progress.maxPoints() + " points", true, () -> uiScreen = "ca"));
 		full(option(a.emoji("❓"), "How to play", null, true, () -> uiScreen = "how"));
 		full(flowOf(btn("Export save", () -> modal = "export"), btn("Import save", () -> { modal = "import"; importMeta = null; importErr = null; importText = ""; })));
+		soundRow();
 		gap(6);
 		long got = Defs.PETS.keySet().stream().filter(b -> m.pet(b) > 0).count();
 		add(para("Hatchlings: " + got + "/" + Defs.PETS.size(), Theme.TEXT, Theme.small));
@@ -644,7 +732,7 @@ public class GameView extends JPanel implements Engine.Listener
 		for (String[] p : ps)
 		{
 			boolean on = p[0].equals(g.cb.p.protect);
-			JButton b = btn(nar ? p[2] : p[2] + " ward", () -> g.setWard(p[0]));
+			JButton b = btn(nar ? p[2] : p[2] + " ward", () -> { g.setWard(p[0]); Audio.play("ward"); });
 			b.setIcon(icon(a.emoji(p[1]), 14));
 			b.setFont(Theme.small);
 			if (nar) b.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(Theme.EDGE), BorderFactory.createEmptyBorder(4, 4, 4, 5)));
@@ -676,7 +764,7 @@ public class GameView extends JPanel implements Engine.Listener
 		}
 		full(hand);
 		JPanel br = center(3);
-		JButton end = btn("End turn", () -> { selIdx = null; g.endTurn(); });
+		JButton end = btn("End turn", () -> { selIdx = null; Audio.play("turn"); g.endTurn(); });
 		end.setForeground(Theme.YELLOW);
 		end.setFont(Theme.bold);
 		br.add(end);
@@ -696,14 +784,15 @@ public class GameView extends JPanel implements Engine.Listener
 		{
 			Card c = g.cb.hand.get(i);
 			String why = g.playableReason(c);
-			if (why != null) { toast(why); return; }
+			if (why != null) { Audio.play("nope"); toast(why); return; }
 			selIdx = null;
+			Audio.play("card");
 			playerActing = true;
 			String r;
 			try { r = g.playCard(i, -1); } finally { playerActing = false; }
 			if (r != null) toast(r);
 		}
-		else selIdx = i;
+		else { selIdx = i; Audio.play("tap"); }
 	}
 
 	private void clickEnemy(int i)
@@ -716,9 +805,10 @@ public class GameView extends JPanel implements Engine.Listener
 			if ("enemy".equals(Engine.ctg(c)))
 			{
 				String why = g.playableReason(c);
-				if (why != null) { toast(why); return; }
+				if (why != null) { Audio.play("nope"); toast(why); return; }
 				int si = selIdx;
 				selIdx = null;
+				Audio.play("card");
 				playerActing = true;
 				try { g.playCard(si, i); } finally { playerActing = false; }
 			}
@@ -958,6 +1048,7 @@ public class GameView extends JPanel implements Engine.Listener
 			full(option(a.emoji("📖"), "Field Journal", null, true, () -> { modal = null; uiScreen = "clog"; }));
 			full(option(a.emoji("🏆"), "Tamer Trials", null, true, () -> { modal = null; uiScreen = "ca"; }));
 			full(option(a.emoji("❓"), "How to play", null, true, () -> { modal = null; uiScreen = "how"; }));
+			soundRow();
 			full(option(null, "Export save", "Back up your progress as a code.", true, () -> modal = "export"));
 			full(option(null, "Save & quit to title", null, true, () -> { modal = null; g.quitToTitle(); }));
 			full(option(null, "Abandon run", "Ends this run. Progress on the run is lost.", true, () -> modal = "abandon"));
